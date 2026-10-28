@@ -84,7 +84,7 @@ Ensure your `.env.local` contains the correct API and Socket URLs...
 Start the frontend development server:
 
 ```bash
-npm run deve
+npm run dev
 ```
 *(The frontend will run on http://localhost:3001 to avoid conflicts with Grafana on 3000)*
 
