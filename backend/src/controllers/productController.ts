@@ -1,5 +1,6 @@
 import { Product } from '../models/Product';
-import { redis } from '../config/database';
+import { invalidateProductCache } from '../utils/cache';
+import { aiPairingService } from '../services/aiPairingService';
 import { z } from 'zod';
 
 const productSchema = z.object({
@@ -18,112 +19,153 @@ const productSchema = z.object({
   images: z.array(z.string()).optional(),
   stock: z.number().min(0, 'Stock cannot be negative').or(z.string().regex(/^\d+$/).transform(Number).refine(val => val >= 0, 'Stock cannot be negative')),
   tags: z.array(z.string()).optional(),
-  isActive: z.boolean().optional()
+  pairings: z.array(z.string()).optional(),
+  rating: z.number().min(0).max(5).optional(),
+  reviewsCount: z.number().min(0).optional(),
+  isFeatured: z.boolean().optional(),
+  isActive: z.boolean().optional(),
 });
 
 export const productController = {
   async getAllProducts(req: any, res: any) {
     try {
-      const { category, search, minPrice, maxPrice, brand, page = 1, limit = 10 } = req.query;
-      const cacheKey = `products:${JSON.stringify(req.query)}`;
-      let cached = null;
-      try {
-        cached = await redis.get(cacheKey);
-      } catch (redisErr) {
-        console.warn('Redis get error:', redisErr);
+      const { category, search, minPrice, maxPrice, abvMin, abvMax, inStock, sort, page = 1, limit = 12 } = req.query;
+      const filter: any = { isActive: { $ne: false } };
+
+      if (category) filter.category = category.toUpperCase();
+      if (search) {
+        filter.$or = [
+          { name: { $regex: search, $options: 'i' } },
+          { brand: { $regex: search, $options: 'i' } },
+          { tags: { $in: [new RegExp(search, 'i')] } }
+        ];
       }
-      if (cached) return res.json({ success: true, data: JSON.parse(cached), cached: true });
-      const filter: any = { isActive: true };
-      if (category) filter.category = category;
-      if (brand) filter.brand = brand;
-      if (minPrice || maxPrice) { filter.price = {}; if (minPrice) filter.price.$gte = Number(minPrice); if (maxPrice) filter.price.$lte = Number(maxPrice); }
-      if (search) filter.$text = { $search: search };
-      const products = await Product.find(filter).skip((Number(page) - 1) * Number(limit)).limit(Number(limit)).populate('pairings');
-      try {
-        await redis.set(cacheKey, JSON.stringify(products), 'EX', 300);
-      } catch (redisErr) {
-        console.warn('Redis set error:', redisErr);
+      if (minPrice || maxPrice) {
+        filter.price = {};
+        if (minPrice) filter.price.$gte = Number(minPrice);
+        if (maxPrice) filter.price.$lte = Number(maxPrice);
       }
-      res.json({ success: true, data: products, page: Number(page), limit: Number(limit), total: await Product.countDocuments(filter) });
-    } catch (error: any) { 
-      console.error('getAllProducts Error:', error);
-      res.status(400).json({ success: false, error: error.message, stack: error.stack }); 
-    }
-  },
-  async getDeals(req: any, res: any) {
-    try {
-      const { page = 1, limit = 10 } = req.query;
-      const cacheKey = `products:deals:${page}:${limit}`;
-      let cached = null;
-      try {
-        cached = await redis.get(cacheKey);
-      } catch (redisErr) {
-        console.warn('Redis get error:', redisErr);
+      if (abvMin || abvMax) {
+        filter.abv = {};
+        if (abvMin) filter.abv.$gte = Number(abvMin);
+        if (abvMax) filter.abv.$lte = Number(abvMax);
       }
-      if (cached) return res.json({ success: true, data: JSON.parse(cached), cached: true });
-      
-      const filter = { isActive: true, discount: { $gt: 0 } };
+      if (inStock === 'true') filter.stock = { $gt: 0 };
+
+      let sortConfig: any = { createdAt: -1 };
+      if (sort === 'price_asc') sortConfig = { price: 1 };
+      if (sort === 'price_desc') sortConfig = { price: -1 };
+      if (sort === 'rating') sortConfig = { rating: -1 };
+      if (sort === 'popular') sortConfig = { reviewsCount: -1 };
+
       const products = await Product.find(filter)
+        .sort(sortConfig)
         .skip((Number(page) - 1) * Number(limit))
         .limit(Number(limit))
         .populate('pairings');
-        
-      try {
-        await redis.set(cacheKey, JSON.stringify(products), 'EX', 300);
-      } catch (redisErr) {
-        console.warn('Redis set error:', redisErr);
-      }
-      res.json({ success: true, data: products, page: Number(page), limit: Number(limit), total: await Product.countDocuments(filter) });
+
+      const total = await Product.countDocuments(filter);
+
+      res.json({
+        success: true,
+        data: products,
+        page: Number(page),
+        limit: Number(limit),
+        total
+      });
     } catch (error: any) {
-      console.error('getDeals Error:', error);
-      res.status(400).json({ success: false, error: error.message, stack: error.stack });
+      res.status(400).json({ success: false, error: error.message });
     }
   },
+
+  async getDeals(req: any, res: any) {
+    try {
+      const { category, page = 1, limit = 12 } = req.query;
+      const filter: any = { 
+        isActive: { $ne: false },
+        discount: { $gt: 0 }
+      };
+
+      if (category) filter.category = category.toUpperCase();
+
+      const products = await Product.find(filter)
+        .sort({ discount: -1 })
+        .skip((Number(page) - 1) * Number(limit))
+        .limit(Number(limit))
+        .populate('pairings');
+
+      const total = await Product.countDocuments(filter);
+
+      res.json({ success: true, data: products, page: Number(page), limit: Number(limit), total });
+    } catch (error: any) {
+      res.status(400).json({ success: false, error: error.message });
+    }
+  },
+
   async getProductById(req: any, res: any) {
     try {
       const product = await Product.findById(req.params.id).populate('pairings');
       if (!product) return res.status(404).json({ success: false, error: 'Product not found' });
       res.json({ success: true, data: product });
-    } catch (error: any) { res.status(400).json({ success: false, error: error.message }); }
+    } catch (error: any) { 
+      res.status(400).json({ success: false, error: error.message }); 
+    }
   },
+
   async createProduct(req: any, res: any, next: any) {
     try {
       const validatedData = productSchema.parse(req.body);
       const product = await Product.create(validatedData);
-      try {
-        const keys = await redis.keys('products:*');
-        if (keys.length > 0) await redis.del(...keys);
-      } catch (redisErr) {
-        console.warn('Redis cache clear error:', redisErr);
-      }
+      await invalidateProductCache();
       res.status(201).json({ success: true, message: 'Product created successfully', data: product });
-    } catch (error: any) { next(error); }
+    } catch (error: any) { 
+      next(error); 
+    }
   },
+
   async updateProduct(req: any, res: any, next: any) {
     try {
       const validatedData = productSchema.partial().parse(req.body);
       const product = await Product.findByIdAndUpdate(req.params.id, validatedData, { new: true });
       if (!product) return res.status(404).json({ success: false, message: 'Product not found', errors: [] });
-      try {
-        const keys = await redis.keys('products:*');
-        if (keys.length > 0) await redis.del(...keys);
-      } catch (redisErr) {
-        console.warn('Redis cache clear error:', redisErr);
-      }
+      await invalidateProductCache();
       res.json({ success: true, message: 'Product updated successfully', data: product });
-    } catch (error: any) { next(error); }
+    } catch (error: any) { 
+      next(error); 
+    }
   },
+
   async deleteProduct(req: any, res: any) {
     try {
-      // Soft delete: Deactivate the product to preserve references in carts/wishlists
       await Product.findByIdAndUpdate(req.params.id, { isActive: false });
-      try {
-        const keys = await redis.keys('products:*');
-        if (keys.length > 0) await redis.del(...keys);
-      } catch (redisErr) {
-        console.warn('Redis cache clear error:', redisErr);
-      }
-      res.json({ success: true, message: 'Product deleted' });
-    } catch (error: any) { res.status(400).json({ success: false, error: error.message }); }
+      await invalidateProductCache();
+      res.json({ success: true, message: 'Product deactivated' });
+    } catch (error: any) { 
+      res.status(400).json({ success: false, error: error.message }); 
+    }
+  },
+
+  async getProductPairings(req: any, res: any, next: any) {
+    try {
+      const pairings = await aiPairingService.getPairingsForProduct(req.params.id);
+      res.json({ success: true, data: pairings });
+    } catch (error: any) {
+      next(error);
+    }
+  },
+
+  async getCartPairings(req: any, res: any, next: any) {
+    try {
+      const { items, productIds } = req.body;
+      const ids: string[] = Array.isArray(productIds)
+        ? productIds
+        : Array.isArray(items)
+        ? items.map((i: any) => i.productId || i.id || i)
+        : [];
+      const pairings = await aiPairingService.getPairingsForCart(ids);
+      res.json({ success: true, data: pairings });
+    } catch (error: any) {
+      next(error);
+    }
   }
 };

@@ -3,20 +3,24 @@ import type { ApiResponse, AuthResponse, LoginRequest, RegisterRequest, User } f
 
 export const authService = {
   async login(data: LoginRequest): Promise<AuthResponse> {
-    const response = await api.post<ApiResponse<AuthResponse>>('/auth/login', data);
+    const response = await api.post<ApiResponse<AuthResponse & { refreshToken?: string }>>('/auth/login', data);
     const { token, user } = response.data.data;
+    const refreshToken = (response.data.data as any).refreshToken;
     if (typeof window !== 'undefined') {
       localStorage.setItem('drinkit_token', token);
+      if (refreshToken) localStorage.setItem('drinkit_refresh_token', refreshToken);
       localStorage.setItem('drinkit_user', JSON.stringify(user));
     }
     return response.data.data;
   },
 
   async register(data: RegisterRequest): Promise<AuthResponse> {
-    const response = await api.post<ApiResponse<AuthResponse>>('/auth/register', data);
+    const response = await api.post<ApiResponse<AuthResponse & { refreshToken?: string }>>('/auth/register', data);
     const { token, user } = response.data.data;
+    const refreshToken = (response.data.data as any).refreshToken;
     if (typeof window !== 'undefined') {
       localStorage.setItem('drinkit_token', token);
+      if (refreshToken) localStorage.setItem('drinkit_refresh_token', refreshToken);
       localStorage.setItem('drinkit_user', JSON.stringify(user));
     }
     return response.data.data;
@@ -24,20 +28,26 @@ export const authService = {
 
   async logout(): Promise<void> {
     try {
-      await api.post('/auth/logout');
+      const refreshToken = typeof window !== 'undefined' ? localStorage.getItem('drinkit_refresh_token') : undefined;
+      await api.post('/auth/logout', { refreshToken });
     } finally {
       if (typeof window !== 'undefined') {
         localStorage.removeItem('drinkit_token');
+        localStorage.removeItem('drinkit_refresh_token');
         localStorage.removeItem('drinkit_user');
       }
     }
   },
 
   async refreshToken(): Promise<string> {
-    const response = await api.post<ApiResponse<{ token: string }>>('/auth/refresh');
-    const token = response.data.data.token;
+    const storedRefresh = typeof window !== 'undefined' ? localStorage.getItem('drinkit_refresh_token') : undefined;
+    const response = await api.post<ApiResponse<{ token: string; refreshToken?: string }>>('/auth/refresh', {
+      refreshToken: storedRefresh,
+    });
+    const { token, refreshToken } = response.data.data;
     if (typeof window !== 'undefined') {
       localStorage.setItem('drinkit_token', token);
+      if (refreshToken) localStorage.setItem('drinkit_refresh_token', refreshToken);
     }
     return token;
   },

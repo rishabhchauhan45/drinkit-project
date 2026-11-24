@@ -16,7 +16,7 @@ interface ImageWithFallbackProps {
   priority?: boolean;
 }
 
-const DEFAULT_FALLBACK = 'data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iMjAwIiBoZWlnaHQ9IjIwMCIgdmlld0JveD0iMCAwIDIwMCAyMDAiIGZpbGw9Im5vbmUiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PHJlY3Qgd2lkdGg9IjIwMCIgaGVpZ2h0PSIyMDAiIGZpbGw9IiNGM0Y0RjYiLz48cGF0aCBkPSJNODAgOTBINjBWMTEwSDgwVjkwWiIgZmlsbD0iI0Q1RDdEQiIvPjxwYXRoIGQ9Ik0xNDAgOTBIMTIwVjExMEgxNDBWOTBaIiBmaWxsPSIjRDVEN0RCIi8+PHBhdGggZD0iTTEwMCA3MEg4MFYxMzBIMTIwVjcwSDEwMFoiIGZpbGw9IiNEMUQ1REIiLz48L3N2Zz4=';
+const DEFAULT_FALLBACK = 'https://placehold.co/400x400/18181b/ffffff.png?text=DrinkIt';
 
 function ImageWithFallback({
   src,
@@ -29,39 +29,52 @@ function ImageWithFallback({
   sizes,
   priority = false,
 }: ImageWithFallbackProps) {
-  const [imgSrc, setImgSrc] = React.useState(src);
+  const [imgSrc, setImgSrc] = React.useState(src || fallbackSrc);
   const [isLoading, setIsLoading] = React.useState(true);
+  const [hasError, setHasError] = React.useState(false);
 
   React.useEffect(() => {
-    setImgSrc(src);
+    setImgSrc(src || fallbackSrc);
     setIsLoading(true);
-  }, [src]);
+    setHasError(false);
+  }, [src, fallbackSrc]);
 
   return (
     <div className={cn('relative overflow-hidden', fill && 'h-full w-full', className)}>
       {isLoading && (
         <div className="absolute inset-0 animate-pulse bg-muted rounded-lg" />
       )}
-      <Image
-        src={imgSrc || fallbackSrc}
-        alt={alt}
-        width={fill ? undefined : (width || 300)}
-        height={fill ? undefined : (height || 300)}
-        fill={fill}
-        sizes={sizes}
-        priority={priority}
-        className={cn(
-          'object-cover transition-opacity duration-300',
-          isLoading ? 'opacity-0' : 'opacity-100'
-        )}
-        onLoad={() => setIsLoading(false)}
-        onError={() => {
-          setImgSrc(fallbackSrc);
-          setIsLoading(false);
-        }}
-      />
+      {hasError ? (
+        <img
+          src={fallbackSrc}
+          alt={alt}
+          className={cn('w-full h-full object-contain', className)}
+        />
+      ) : (
+        <Image
+          src={imgSrc}
+          alt={alt}
+          width={fill ? undefined : (width || 300)}
+          height={fill ? undefined : (height || 300)}
+          fill={fill}
+          sizes={sizes || '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'}
+          priority={priority}
+          unoptimized={typeof imgSrc === 'string' && (imgSrc.startsWith('http://localhost') || imgSrc.startsWith('http://127.0.0.1'))}
+          className={cn(
+            'object-contain transition-opacity duration-300',
+            isLoading ? 'opacity-0' : 'opacity-100'
+          )}
+          onLoad={() => setIsLoading(false)}
+          onError={() => {
+            setHasError(true);
+            setImgSrc(fallbackSrc);
+            setIsLoading(false);
+          }}
+        />
+      )}
     </div>
   );
 }
 
 export { ImageWithFallback };
+export default ImageWithFallback;

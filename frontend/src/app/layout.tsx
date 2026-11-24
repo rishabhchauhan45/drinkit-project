@@ -1,14 +1,13 @@
 import './globals.css';
 import type { Metadata } from 'next';
-import { Inter } from 'next/font/google';
 import { cn } from '@/lib/utils';
 import Providers from '@/components/Providers';
 
-const inter = Inter({
-  subsets: ['latin'],
+// Provide clean fallback so builds succeed in isolated sandbox environments
+const inter = {
   variable: '--font-sans',
-  display: 'swap',
-});
+  className: '',
+};
 
 export const metadata: Metadata = {
   title: {

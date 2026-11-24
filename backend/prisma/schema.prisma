@@ -48,6 +48,9 @@ model User {
   name            String
   age             Int
   isVerified      Boolean          @default(false)
+  aadhaarLast4    String?
+  kycMethod       String?
+  verifiedAt      DateTime?
   password        String
   role            UserRole         @default(USER)
   addresses       Address[]
@@ -106,6 +109,7 @@ model Order {
   deliveryPartnerId String?
   deliveryPartner   User?         @relation("DeliveryPartner", fields: [deliveryPartnerId], references: [id])
   payments          Payment[]
+  invoiceUrl        String?
   createdAt         DateTime      @default(now())
   updatedAt         DateTime      @updatedAt
 
@@ -180,4 +184,32 @@ model Payment {
 
   @@index([orderId])
   @@index([razorpayOrderId])
+}
+
+model StatePolicy {
+  id                String   @id @default(cuid())
+  stateCode         String   @unique
+  stateName         String
+  minDrinkingAge    Int      @default(21)
+  openHour          Int      @default(10)
+  closeHour         Int      @default(22)
+  isDeliveryAllowed Boolean  @default(true)
+  dryDays           DryDay[]
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@index([stateCode])
+}
+
+model DryDay {
+  id          String       @id @default(cuid())
+  date        DateTime
+  stateCode   String?
+  statePolicy StatePolicy? @relation(fields: [stateCode], references: [stateCode], onDelete: Cascade)
+  reason      String
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
+
+  @@index([date])
+  @@index([stateCode])
 }

@@ -3,6 +3,10 @@ import { getIO } from '../controllers/socket';
 import { prisma } from '../config/database';
 
 export const startDeliveryLocationConsumer = async () => {
+  if (process.env.ENABLE_KAFKA === 'false') {
+    return;
+  }
+
   try {
     await consumer.subscribe({ topic: 'delivery-location-updates', fromBeginning: false });
 

@@ -49,7 +49,7 @@ export const deliveryController = {
     }
   },
 
-  // Update partner location via Kafka
+  // Update partner location via direct Socket.io + persistent DB + Kafka fallback
   async updateLocation(req: any, res: any) {
     try {
       const { lat, lng, orderId } = req.body;
@@ -57,26 +57,54 @@ export const deliveryController = {
 
       const payload = {
         orderId,
-        lat,
-        lng,
+        lat: Number(lat),
+        lng: Number(lng),
         partnerId,
-        timestamp: new Date()
+        timestamp: new Date().toISOString()
       };
 
-      // Publish to Kafka topic instead of doing it synchronously
+      // 1. Direct Socket.io emission so live Leaflet map works immediately in production
       try {
-        await producer.send({
-          topic: 'delivery-location-updates',
-          messages: [
-            { value: JSON.stringify(payload) }
-          ]
-        });
-      } catch (kafkaError) {
-        console.error('Failed to publish location to Kafka:', kafkaError);
-        // Fallback or just log depending on strictness
+        const io = getIO();
+        if (io && orderId) {
+          io.to(`order:${orderId}`).emit('partnerLocationUpdate', {
+            lat: payload.lat,
+            lng: payload.lng,
+            partnerId,
+            timestamp: payload.timestamp
+          });
+        }
+      } catch (sockErr: any) {
+        console.warn('Socket emission warning in updateLocation:', sockErr?.message);
       }
 
-      // Return 202 Accepted immediately for blazing-fast performance
+      // 2. Persist latest coordinates in PostgreSQL DeliveryProfile
+      try {
+        await prisma.deliveryProfile.updateMany({
+          where: { userId: partnerId },
+          data: {
+            currentLocationLat: payload.lat,
+            currentLocationLng: payload.lng,
+            updatedAt: new Date()
+          }
+        });
+      } catch (dbErr: any) {
+        // Non-fatal if profile not created yet
+      }
+
+      // 3. Publish to Kafka if Kafka is enabled
+      if (process.env.ENABLE_KAFKA === 'true') {
+        try {
+          await producer.send({
+            topic: 'delivery-location-updates',
+            messages: [{ value: JSON.stringify(payload) }]
+          });
+        } catch (kafkaError: any) {
+          console.warn('Failed to publish location to Kafka:', kafkaError?.message);
+        }
+      }
+
+      // Return 202 Accepted immediately
       res.status(202).json({ success: true, message: 'Location update accepted' });
     } catch (error: any) {
       res.status(500).json({ success: false, error: error.message });

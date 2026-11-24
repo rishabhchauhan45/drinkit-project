@@ -6,110 +6,185 @@ Object.defineProperty(exports, "__esModule", { value: true });
 const database_1 = require("../config/database");
 const Product_1 = require("../models/Product");
 const mongoose_1 = __importDefault(require("mongoose"));
-const products = [
-    {
-        name: 'Jack Daniel\'s Old No. 7 Tennessee Whiskey',
-        category: 'WHISKEY',
-        subCategory: 'Tennessee Whiskey',
-        price: 32.99,
-        mrp: 35.00,
-        discount: 5,
-        volume: '750ml',
-        abv: 40,
-        brand: 'Jack Daniel\'s',
-        description: 'Mellowed drop by drop through 10-feet of sugar maple charcoal, then matured in handcrafted barrels of our own making.',
-        images: ['https://images.unsplash.com/photo-1527281400683-1aae777175f8?q=80&w=600&auto=format&fit=crop'],
-        stock: 50,
-        tags: ['whiskey', 'tennessee', 'popular'],
-    },
-    {
-        name: 'Grey Goose Vodka',
-        category: 'VODKA',
-        subCategory: 'Premium Vodka',
-        price: 45.99,
-        mrp: 50.00,
-        discount: 8,
-        volume: '750ml',
-        abv: 40,
-        brand: 'Grey Goose',
-        description: 'Crafted from the finest French wheat and water naturally filtered over Grande Champagne limestone.',
-        images: ['https://images.unsplash.com/photo-1614316982054-0eb4b74e2cda?q=80&w=600&auto=format&fit=crop'],
-        stock: 30,
-        tags: ['vodka', 'french', 'premium'],
-    },
-    {
-        name: 'Corona Extra',
-        category: 'BEER',
-        subCategory: 'Lager',
-        price: 18.99,
-        mrp: 18.99,
-        discount: 0,
-        volume: '12-pack, 12oz bottles',
-        abv: 4.6,
-        brand: 'Corona',
-        description: 'A refreshing, smooth-tasting Mexican lager.',
-        images: ['https://images.unsplash.com/photo-1605555419356-82088f11b2de?q=80&w=600&auto=format&fit=crop'],
-        stock: 100,
-        tags: ['beer', 'lager', 'mexican', 'party'],
-    },
-    {
-        name: 'Hendrick\'s Gin',
-        category: 'GIN',
-        subCategory: 'Botanical Gin',
-        price: 42.99,
-        mrp: 45.00,
-        discount: 4,
-        volume: '750ml',
-        abv: 41.4,
-        brand: 'Hendrick\'s',
-        description: 'Curiously infused with rose and cucumber.',
-        images: ['https://images.unsplash.com/photo-1598468761271-e092da0253cb?q=80&w=600&auto=format&fit=crop'],
-        stock: 25,
-        tags: ['gin', 'botanical', 'cucumber'],
-    },
-    {
-        name: 'Schweppes Tonic Water',
-        category: 'MIXERS',
-        subCategory: 'Tonic',
-        price: 6.99,
-        mrp: 6.99,
-        discount: 0,
-        volume: '6-pack, 10oz bottles',
-        abv: 0,
-        brand: 'Schweppes',
-        description: 'The original premium tonic water, perfect for mixing.',
-        images: ['https://images.unsplash.com/photo-1622483767028-3f66f32aef97?q=80&w=600&auto=format&fit=crop'],
-        stock: 200,
-        tags: ['mixer', 'tonic', 'non-alcoholic'],
-    },
-    {
-        name: 'Lay\'s Classic Potato Chips',
-        category: 'SNACKS',
-        subCategory: 'Chips',
-        price: 4.99,
-        mrp: 4.99,
-        discount: 0,
-        volume: '8oz',
-        abv: 0,
-        brand: 'Lay\'s',
-        description: 'It all starts with farm-grown potatoes, cooked and seasoned to perfection.',
-        images: ['https://images.unsplash.com/photo-1566478989037-eec170784d0b?q=80&w=600&auto=format&fit=crop'],
-        stock: 150,
-        tags: ['snack', 'chips', 'salty'],
-    }
+const bcryptjs_1 = __importDefault(require("bcryptjs"));
+const seedProducts_1 = require("./seedProducts");
+const products = seedProducts_1.seedProductsList;
+const statePolicies = [
+    { stateCode: 'HR', stateName: 'Haryana', minDrinkingAge: 21, openHour: 10, closeHour: 22, isDeliveryAllowed: true },
+    { stateCode: 'DL', stateName: 'Delhi', minDrinkingAge: 25, openHour: 10, closeHour: 22, isDeliveryAllowed: true },
+    { stateCode: 'MH', stateName: 'Maharashtra', minDrinkingAge: 25, openHour: 10, closeHour: 22, isDeliveryAllowed: true },
+    { stateCode: 'GA', stateName: 'Goa', minDrinkingAge: 18, openHour: 10, closeHour: 22, isDeliveryAllowed: true },
+    { stateCode: 'KA', stateName: 'Karnataka', minDrinkingAge: 21, openHour: 10, closeHour: 22, isDeliveryAllowed: true },
+    { stateCode: 'GJ', stateName: 'Gujarat', minDrinkingAge: 21, openHour: 10, closeHour: 22, isDeliveryAllowed: true },
+    { stateCode: 'BR', stateName: 'Bihar', minDrinkingAge: 21, openHour: 10, closeHour: 22, isDeliveryAllowed: true }
+];
+const nationalDryDays = [
+    { date: new Date('2026-01-26T00:00:00.000Z'), reason: 'Republic Day', stateCode: null },
+    { date: new Date('2026-08-15T00:00:00.000Z'), reason: 'Independence Day', stateCode: null },
+    { date: new Date('2026-10-02T00:00:00.000Z'), reason: 'Gandhi Jayanti', stateCode: null },
+    { date: new Date('2026-11-01T00:00:00.000Z'), reason: 'Haryana Day', stateCode: 'HR' }
 ];
 async function seed() {
     try {
         console.log('⏳ Connecting to Database...');
         await (0, database_1.connectDB)();
-        console.log('🗑️ Clearing existing products...');
+        const hashedPassword = await bcryptjs_1.default.hash('Password@123', 10);
+        // 1. Seed Recruiter Demo Accounts (PostgreSQL)
+        console.log('👤 Seeding 1-Click Demo Accounts into PostgreSQL...');
+        // Customer
+        const customer = await database_1.prisma.user.upsert({
+            where: { email: 'customer@drinkit.com' },
+            update: {
+                name: 'Demo Customer',
+                phone: '+919876543210',
+                age: 26,
+                role: 'USER',
+                isVerified: true,
+                aadhaarLast4: '4321',
+                kycMethod: 'AADHAAR_OTP',
+                verifiedAt: new Date(),
+                password: hashedPassword
+            },
+            create: {
+                email: 'customer@drinkit.com',
+                name: 'Demo Customer',
+                phone: '+919876543210',
+                age: 26,
+                role: 'USER',
+                isVerified: true,
+                aadhaarLast4: '4321',
+                kycMethod: 'AADHAAR_OTP',
+                verifiedAt: new Date(),
+                password: hashedPassword
+            }
+        });
+        // Default Customer Delivery Address
+        const existingAddress = await database_1.prisma.address.findFirst({
+            where: { userId: customer.id }
+        });
+        if (!existingAddress) {
+            await database_1.prisma.address.create({
+                data: {
+                    userId: customer.id,
+                    lat: 28.4595,
+                    lng: 77.0266,
+                    address: 'Cyber Hub, DLF Phase 2, Sector 24, Gurugram, Haryana 122002',
+                    landmark: 'Tower B, 4th Floor',
+                    isDefault: true
+                }
+            });
+        }
+        // Admin
+        await database_1.prisma.user.upsert({
+            where: { email: 'admin@drinkit.com' },
+            update: {
+                name: 'Demo Admin',
+                phone: '+919876543211',
+                age: 30,
+                role: 'ADMIN',
+                isVerified: true,
+                aadhaarLast4: '8899',
+                kycMethod: 'AADHAAR_OTP',
+                verifiedAt: new Date(),
+                password: hashedPassword
+            },
+            create: {
+                email: 'admin@drinkit.com',
+                name: 'Demo Admin',
+                phone: '+919876543211',
+                age: 30,
+                role: 'ADMIN',
+                isVerified: true,
+                aadhaarLast4: '8899',
+                kycMethod: 'AADHAAR_OTP',
+                verifiedAt: new Date(),
+                password: hashedPassword
+            }
+        });
+        // Delivery Partner
+        const partner = await database_1.prisma.user.upsert({
+            where: { email: 'partner@drinkit.com' },
+            update: {
+                name: 'Demo Delivery Partner',
+                phone: '+919876543212',
+                age: 24,
+                role: 'DELIVERY_PARTNER',
+                isVerified: true,
+                aadhaarLast4: '1122',
+                kycMethod: 'AADHAAR_OTP',
+                verifiedAt: new Date(),
+                password: hashedPassword
+            },
+            create: {
+                email: 'partner@drinkit.com',
+                name: 'Demo Delivery Partner',
+                phone: '+919876543212',
+                age: 24,
+                role: 'DELIVERY_PARTNER',
+                isVerified: true,
+                aadhaarLast4: '1122',
+                kycMethod: 'AADHAAR_OTP',
+                verifiedAt: new Date(),
+                password: hashedPassword
+            }
+        });
+        // Partner Delivery Profile
+        await database_1.prisma.deliveryProfile.upsert({
+            where: { userId: partner.id },
+            update: {
+                vehicleType: 'EV Bike',
+                vehicleNumber: 'HR26DK1234',
+                isOnline: true,
+                currentLocationLat: 28.4595,
+                currentLocationLng: 77.0266
+            },
+            create: {
+                userId: partner.id,
+                vehicleType: 'EV Bike',
+                vehicleNumber: 'HR26DK1234',
+                isOnline: true,
+                currentLocationLat: 28.4595,
+                currentLocationLng: 77.0266
+            }
+        });
+        console.log('✅ Seeded 3 Demo Accounts (customer@drinkit.com, admin@drinkit.com, partner@drinkit.com)');
+        // 2. Seed State Excise Policies (PostgreSQL)
+        console.log('🏛️ Seeding State Excise Policies into PostgreSQL...');
+        for (const policy of statePolicies) {
+            await database_1.prisma.statePolicy.upsert({
+                where: { stateCode: policy.stateCode },
+                update: policy,
+                create: policy
+            });
+        }
+        console.log(`✅ Seeded ${statePolicies.length} State Policies`);
+        // 3. Seed Dry Days (PostgreSQL)
+        console.log('🚫 Seeding Dry Days into PostgreSQL...');
+        await database_1.prisma.dryDay.deleteMany({});
+        for (const dd of nationalDryDays) {
+            await database_1.prisma.dryDay.create({
+                data: dd
+            });
+        }
+        console.log(`✅ Seeded ${nationalDryDays.length} National & State Dry Days`);
+        // 4. Seed Products (MongoDB)
+        console.log('🌱 Fetching real product images from keyless public APIs (Open Food Facts & TheCocktailDB)...');
+        let productsToSeed;
+        try {
+            productsToSeed = await (0, seedProducts_1.getSeedProductsAsync)();
+        }
+        catch (fetchErr) {
+            console.warn('⚠️ Public API image fetching failed, falling back to catalog defaults:', fetchErr);
+            productsToSeed = seedProducts_1.seedProductsList;
+        }
+        console.log('🗑️ Clearing existing products in MongoDB...');
         await Product_1.Product.deleteMany({});
-        console.log('🌱 Inserting new products...');
-        const inserted = await Product_1.Product.insertMany(products);
+        console.log('🌱 Inserting verified products into MongoDB...');
+        const inserted = await Product_1.Product.insertMany(productsToSeed);
         console.log(`✅ Successfully seeded ${inserted.length} products!`);
-        // Disconnect Mongoose
         await mongoose_1.default.disconnect();
-        console.log('👋 Database connection closed.');
+        await database_1.prisma.$disconnect();
+        console.log('👋 Seeding complete. All database connections closed.');
         process.exit(0);
     }
     catch (error) {

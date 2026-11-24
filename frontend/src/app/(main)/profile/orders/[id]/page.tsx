@@ -1,211 +1,243 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
-import { ArrowLeft, CheckCircle2, Clock, MapPin, Package, Truck } from 'lucide-react';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import Link from 'next/link';
+import dynamic from 'next/dynamic';
+import { 
+  ArrowLeft, 
+  Clock, 
+  MapPin, 
+  Package, 
+  CreditCard, 
+  Truck, 
+  FileDown, 
+  CheckCircle2, 
+  Play, 
+  Navigation,
+  AlertCircle
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { useOrder } from '@/hooks/useOrders';
-import { PageLoader } from '@/components/ui/loading-spinner';
-import { ErrorState } from '@/components/ui/error-state';
-import dynamic from 'next/dynamic';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { orderService } from '@/services/order.service';
+import api from '@/lib/api';
+import type { Order } from '@/types';
 
-const DeliveryMap = dynamic(() => import('@/components/delivery/DeliveryMap'), { ssr: false });
+// Dynamically import Leaflet DeliveryMap with SSR disabled to prevent window is not defined
+const DeliveryMap = dynamic(() => import('@/components/delivery/DeliveryMap'), {
+  ssr: false,
+  loading: () => (
+    <div className="h-72 w-full bg-zinc-900/60 rounded-xl border border-zinc-800 flex items-center justify-center">
+      <div className="text-zinc-500 text-sm animate-pulse flex items-center gap-2">
+        <Navigation className="w-4 h-4 animate-spin text-amber-500" />
+        Loading Live Leaflet Satellite Radar...
+      </div>
+    </div>
+  ),
+});
 
-export default function OrderDetailPage() {
-  const params = useParams();
+export default function OrderTrackingDetailPage() {
+  const { id } = useParams() as { id: string };
   const router = useRouter();
-  const { data: order, isLoading, isError, refetch } = useOrder(params.id as string);
+  const [order, setOrder] = useState<Order | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [isSimulating, setIsSimulating] = useState(false);
+  const [simulationStatus, setSimulationStatus] = useState<string | null>(null);
+  const [downloading, setDownloading] = useState(false);
 
-  if (isLoading) return <PageLoader />;
-  if (isError || !order) return <ErrorState onRetry={() => refetch()} />;
+  useEffect(() => {
+    const fetchOrder = async () => {
+      try {
+        setLoading(true);
+        const data = await orderService.getOrderById(id);
+        setOrder(data);
+      } catch (err: any) {
+        console.error('Failed to load order:', err);
+      } finally {
+        setLoading(false);
+      }
+    };
+    if (id) fetchOrder();
+  }, [id]);
 
-  const getStatusColor = (status: string) => {
-    if (status === 'DELIVERED') return 'bg-emerald-500';
-    if (status === 'CANCELLED') return 'bg-destructive';
-    return 'bg-amber-500';
+  const handleSimulateGPS = async () => {
+    try {
+      setIsSimulating(true);
+      setSimulationStatus('Broadcasting live GPS coordinates...');
+      await api.post('/track/simulate', { orderId: id });
+      setTimeout(() => {
+        setSimulationStatus('Simulation running (20 GPS waypoints)');
+      }, 1500);
+    } catch (err: any) {
+      setSimulationStatus('Simulator trigger error');
+    } finally {
+      setTimeout(() => setIsSimulating(false), 3000);
+    }
   };
 
-  const timeline = [
-    { status: 'PENDING', label: 'Order Placed', icon: Package, done: true },
-    { status: 'CONFIRMED', label: 'Order Confirmed', icon: CheckCircle2, done: ['CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status) },
-    { status: 'PREPARING', label: 'Preparing', icon: Clock, done: ['PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status) },
-    { status: 'OUT_FOR_DELIVERY', label: 'Out for Delivery', icon: Truck, done: ['OUT_FOR_DELIVERY', 'DELIVERED'].includes(order.status) },
-    { status: 'DELIVERED', label: 'Delivered', icon: MapPin, done: order.status === 'DELIVERED' },
-  ];
+  const handleDownloadInvoice = async () => {
+    try {
+      setDownloading(true);
+      await orderService.downloadInvoice(id);
+    } catch (err) {
+      alert('Failed to download invoice. Please try again.');
+    } finally {
+      setDownloading(false);
+    }
+  };
 
-  return (
-    <div className="space-y-6 max-w-4xl">
-      {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" onClick={() => router.back()}>
-          <ArrowLeft className="h-5 w-5" />
-        </Button>
-        <div>
-          <h1 className="text-2xl font-bold flex items-center gap-3">
-            Order #{order.id.slice(-6).toUpperCase()}
-            {order.status === 'DELIVERED' && <Badge variant="success">Delivered</Badge>}
-            {order.status === 'CANCELLED' && <Badge variant="destructive">Cancelled</Badge>}
-            {['PENDING', 'CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY'].includes(order.status) && (
-              <Badge variant="warning" className="bg-amber-100 text-amber-700">In Progress</Badge>
-            )}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Placed on {new Date(order.createdAt).toLocaleString('en-IN')}
-          </p>
+  if (loading) {
+    return (
+      <div className="container max-w-4xl py-12 flex justify-center text-zinc-400">
+        <div className="flex items-center gap-2">
+          <Truck className="w-5 h-5 animate-bounce text-amber-500" />
+          <span>Fetching order details and live telemetry...</span>
         </div>
       </div>
+    );
+  }
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        
-        {/* Left Column: Items & Timeline */}
-        <div className="md:col-span-2 space-y-6">
-          
-          {/* Order Status Timeline (Only if not cancelled) */}
-          {order.status !== 'CANCELLED' && (
-            <Card>
-              <CardContent className="p-6">
-                <h3 className="font-semibold mb-6">Track Order</h3>
-                <div className="relative flex justify-between">
-                  {/* Progress Bar Background */}
-                  <div className="absolute top-1/2 left-0 h-1 w-full -translate-y-1/2 bg-muted rounded-full" />
-                  
-                  {/* Active Progress Bar */}
-                  <div 
-                    className={`absolute top-1/2 left-0 h-1 -translate-y-1/2 ${getStatusColor(order.status)} rounded-full transition-all duration-500`}
-                    style={{ 
-                      width: `${(timeline.filter(t => t.done).length - 1) / (timeline.length - 1) * 100}%` 
-                    }}
-                  />
-                  
-                  {timeline.map((step, idx) => {
-                    const Icon = step.icon;
-                    return (
-                      <div key={idx} className="relative z-10 flex flex-col items-center gap-2">
-                        <div className={`flex h-10 w-10 items-center justify-center rounded-full border-4 border-card transition-colors ${
-                          step.done ? getStatusColor(order.status) + ' text-white' : 'bg-muted text-muted-foreground'
-                        }`}>
-                          <Icon className="h-5 w-5" />
-                        </div>
-                        <span className={`text-xs font-medium text-center hidden sm:block ${step.done ? 'text-foreground' : 'text-muted-foreground'}`}>
-                          {step.label}
-                        </span>
-                      </div>
-                    )
-                  })}
-                </div>
+  if (!order) {
+    return (
+      <div className="container max-w-4xl py-12 text-center">
+        <h2 className="text-2xl font-bold text-white mb-2">Order Not Found</h2>
+        <p className="text-zinc-400 mb-6">We couldn't locate order #{id.slice(-6).toUpperCase()}.</p>
+        <Link href="/profile/orders">
+          <Button variant="outline">Back to My Orders</Button>
+        </Link>
+      </div>
+    );
+  }
 
-                {order.delivery && order.status === 'OUT_FOR_DELIVERY' && (
-                  <div className="mt-8 rounded-xl border border-primary/20 bg-primary/5 p-4 flex items-center gap-4">
-                    <div className="h-12 w-12 rounded-full bg-primary/10 flex items-center justify-center">
-                      <Truck className="h-6 w-6 text-primary" />
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="font-semibold">{order.delivery.partnerName} is arriving soon</h4>
-                      <p className="text-sm text-muted-foreground mt-0.5">Contact: {order.delivery.partnerPhone}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-xs text-muted-foreground">Estimated Time</p>
-                      <p className="font-bold text-lg text-primary">{order.delivery.estimatedTime} min</p>
-                    </div>
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          )}
+  return (
+    <div className="container max-w-4xl py-8 space-y-6">
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div className="flex items-center gap-3">
+          <Link href="/profile/orders">
+            <Button variant="ghost" size="icon" className="text-zinc-400 hover:text-white">
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+          </Link>
+          <div>
+            <h1 className="text-2xl font-bold text-white flex items-center gap-2">
+              Order #{order.id.slice(-6).toUpperCase()}
+              <Badge className="bg-amber-500/10 text-amber-400 border-amber-500/20 text-xs">
+                {order.status}
+              </Badge>
+            </h1>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Placed on {new Date(order.createdAt).toLocaleString('en-IN', { dateStyle: 'medium', timeStyle: 'short' })}
+            </p>
+          </div>
+        </div>
 
-          {/* Live Tracking Map */}
-          {order.status === 'OUT_FOR_DELIVERY' && (
-            <div className="mt-6">
-              <h3 className="font-semibold mb-4">Live Tracking</h3>
-              <DeliveryMap orderId={order.id} />
+        {order.status !== 'CANCELLED' && order.status !== 'PENDING' && (
+          <Button
+            size="sm"
+            onClick={handleDownloadInvoice}
+            disabled={downloading}
+            className="bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs shadow-sm"
+          >
+            <FileDown className="w-4 h-4 mr-1.5" />
+            {downloading ? 'Generating...' : 'GST Invoice'}
+          </Button>
+        )}
+      </div>
+
+      {/* Live Map Radar Section */}
+      <Card className="bg-zinc-900/60 border-zinc-800 overflow-hidden shadow-2xl">
+        <CardHeader className="flex flex-row items-center justify-between pb-3 border-b border-zinc-800">
+          <div>
+            <CardTitle className="text-base font-semibold text-white flex items-center gap-2">
+              <Navigation className="w-4 h-4 text-amber-500" />
+              Live Delivery Partner Telemetry
+            </CardTitle>
+            <p className="text-xs text-zinc-400 mt-0.5">
+              Real-time geospatial tracking via WebSocket room <span className="font-mono text-zinc-300">order:{id}</span>
+            </p>
+          </div>
+
+          {/* 1-Click Simulator Button for Recruiter Testing */}
+          <Button
+            size="sm"
+            onClick={handleSimulateGPS}
+            disabled={isSimulating}
+            className="bg-gradient-to-r from-amber-500 to-orange-500 hover:from-amber-600 hover:to-orange-600 text-black font-semibold text-xs shadow-md"
+          >
+            <Play className={`w-3.5 h-3.5 mr-1.5 ${isSimulating ? 'animate-spin' : ''}`} />
+            {isSimulating ? 'Starting...' : 'Simulate Rider GPS'}
+          </Button>
+        </CardHeader>
+        <CardContent className="p-4 space-y-3">
+          {simulationStatus && (
+            <div className="text-xs text-amber-400 bg-amber-500/10 border border-amber-500/20 px-3 py-1.5 rounded-lg flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-amber-400 animate-ping" />
+              {simulationStatus}
             </div>
           )}
+          <DeliveryMap orderId={id} />
+        </CardContent>
+      </Card>
 
-          {/* Items */}
-          <Card>
-            <CardHeader className="px-6 py-4 border-b">
-              <CardTitle className="text-lg">Items in this order</CardTitle>
-            </CardHeader>
-            <CardContent className="p-0">
-              <div className="divide-y">
-                {order.products.map(item => (
-                  <div key={item.productId} className="flex gap-4 p-6">
-                    <div className="h-16 w-16 rounded-xl bg-muted overflow-hidden shrink-0 border">
-                      <img src={item.image} alt={item.name} className="h-full w-full object-cover mix-blend-multiply" />
-                    </div>
-                    <div className="flex-1">
-                      <h4 className="font-medium text-sm">{item.name}</h4>
-                      <p className="text-xs text-muted-foreground mt-1">Qty: {item.quantity}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="font-semibold text-sm">₹{(item.price * item.quantity).toLocaleString('en-IN')}</p>
-                    </div>
+      {/* Items & Price Breakdown */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <Card className="md:col-span-2 bg-zinc-900/40 border-zinc-800">
+          <CardHeader className="pb-3 border-b border-zinc-800">
+            <CardTitle className="text-sm font-semibold text-white">Items in this Order</CardTitle>
+          </CardHeader>
+          <CardContent className="p-4 divide-y divide-zinc-800/60">
+            {order.products.map((p, idx) => (
+              <div key={idx} className="py-3 first:pt-0 last:pb-0 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-lg bg-zinc-950 border border-zinc-800 overflow-hidden flex-shrink-0">
+                    <img src={p.image} alt={p.name} className="h-full w-full object-cover mix-blend-multiply" />
                   </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        {/* Right Column: Summary & Info */}
-        <div className="space-y-6">
-          <Card>
-            <CardHeader className="px-6 py-4 border-b">
-              <CardTitle className="text-lg">Order Summary</CardTitle>
-            </CardHeader>
-            <CardContent className="p-6">
-              <div className="space-y-3 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Subtotal</span>
-                  <span className="font-medium">₹{(order.totalAmount - order.tax - order.deliveryFee + order.discount).toLocaleString('en-IN')}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Delivery Fee</span>
-                  {order.deliveryFee === 0 ? (
-                    <span className="font-medium text-emerald-600">Free</span>
-                  ) : (
-                    <span className="font-medium">₹{order.deliveryFee}</span>
-                  )}
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">Taxes</span>
-                  <span className="font-medium">₹{Math.round(order.tax).toLocaleString('en-IN')}</span>
-                </div>
-                
-                {order.discount > 0 && (
-                  <div className="flex justify-between text-emerald-600 pb-3 border-b border-dashed">
-                    <span>Discount</span>
-                    <span className="font-medium">-₹{order.discount.toLocaleString('en-IN')}</span>
+                  <div>
+                    <p className="text-sm font-medium text-white">{p.name}</p>
+                    <p className="text-xs text-zinc-400">Qty: {p.quantity} × ₹{p.price}</p>
                   </div>
-                )}
-                
-                {!order.discount && <div className="border-b border-dashed pb-3" />}
-                
-                <div className="flex justify-between text-base font-bold pt-1">
-                  <span>Total Paid</span>
-                  <span>₹{Math.round(order.totalAmount).toLocaleString('en-IN')}</span>
                 </div>
-                <p className="text-xs text-muted-foreground text-right mt-1">via {order.paymentStatus}</p>
+                <span className="text-sm font-semibold text-zinc-200">
+                  ₹{Math.round(p.quantity * p.price).toLocaleString('en-IN')}
+                </span>
               </div>
-            </CardContent>
-          </Card>
+            ))}
+          </CardContent>
+        </Card>
 
-          <Card>
-            <CardContent className="p-6">
-              <h3 className="font-semibold mb-3 flex items-center gap-2">
-                <MapPin className="h-4 w-4 text-muted-foreground" />
-                Delivery Info
-              </h3>
-              <p className="text-sm font-medium">{order.user?.name}</p>
-              <p className="text-sm text-muted-foreground mt-1 line-clamp-3">
-                {/* In a real app, this would use the order's snapshot address */}
-                123, Tech Park, Cyber City, Bangalore - 560001
-              </p>
-              <p className="text-sm text-muted-foreground mt-1">{order.user?.phone}</p>
-            </CardContent>
-          </Card>
-        </div>
+        {/* Pricing Summary */}
+        <Card className="bg-zinc-900/40 border-zinc-800">
+          <CardHeader className="pb-3 border-b border-zinc-800">
+            <CardTitle className="text-sm font-semibold text-white">Payment Breakdown</CardTitle>
+          </CardHeader>
+          <CardContent className="p-4 space-y-2.5 text-xs text-zinc-300">
+            <div className="flex justify-between">
+              <span className="text-zinc-400">Delivery Fee</span>
+              <span>₹{Math.round(order.deliveryFee)}</span>
+            </div>
+            <div className="flex justify-between">
+              <span className="text-zinc-400">Excise & GST (18%)</span>
+              <span>₹{Math.round(order.tax)}</span>
+            </div>
+            {order.discount > 0 && (
+              <div className="flex justify-between text-emerald-400">
+                <span>Discount Applied</span>
+                <span>-₹{Math.round(order.discount)}</span>
+              </div>
+            )}
+            <div className="border-t border-zinc-800 pt-3 flex justify-between text-sm font-bold text-white">
+              <span>Total Paid</span>
+              <span className="text-amber-400">₹{Math.round(order.totalAmount).toLocaleString('en-IN')}</span>
+            </div>
+            <div className="pt-2">
+              <Badge variant="outline" className="w-full justify-center text-zinc-400 border-zinc-800">
+                Payment Status: {order.paymentStatus}
+              </Badge>
+            </div>
+          </CardContent>
+        </Card>
       </div>
     </div>
   );

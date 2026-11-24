@@ -8,7 +8,7 @@ export default function NotFound() {
     <div className="min-h-screen bg-black flex flex-col items-center justify-center p-4 relative overflow-hidden">
       {/* Background styling to match DrinkIt theme */}
       <div className="absolute inset-0 bg-gradient-to-br from-orange-500/10 via-black to-blue-500/10" />
-      <div className="absolute inset-0 bg-[url('/noise.png')] opacity-20 mix-blend-overlay pointer-events-none" />
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-amber-500/10 via-transparent to-transparent pointer-events-none" />
 
       <motion.div
         initial={{ opacity: 0, y: 20 }}

@@ -72,6 +72,9 @@ export interface User {
   name: string;
   age: number;
   isVerified: boolean;
+  aadhaarLast4?: string;
+  kycMethod?: string;
+  verifiedAt?: string;
   role: UserRole;
   addresses: Address[];
   createdAt: string;

@@ -47,32 +47,60 @@ exports.deliveryController = {
             res.status(500).json({ success: false, error: error.message });
         }
     },
-    // Update partner location via Kafka
+    // Update partner location via direct Socket.io + persistent DB + Kafka fallback
     async updateLocation(req, res) {
         try {
             const { lat, lng, orderId } = req.body;
             const partnerId = req.user.id;
             const payload = {
                 orderId,
-                lat,
-                lng,
+                lat: Number(lat),
+                lng: Number(lng),
                 partnerId,
-                timestamp: new Date()
+                timestamp: new Date().toISOString()
             };
-            // Publish to Kafka topic instead of doing it synchronously
+            // 1. Direct Socket.io emission so live Leaflet map works immediately in production
             try {
-                await kafka_1.producer.send({
-                    topic: 'delivery-location-updates',
-                    messages: [
-                        { value: JSON.stringify(payload) }
-                    ]
+                const io = (0, socket_1.getIO)();
+                if (io && orderId) {
+                    io.to(`order:${orderId}`).emit('partnerLocationUpdate', {
+                        lat: payload.lat,
+                        lng: payload.lng,
+                        partnerId,
+                        timestamp: payload.timestamp
+                    });
+                }
+            }
+            catch (sockErr) {
+                console.warn('Socket emission warning in updateLocation:', sockErr?.message);
+            }
+            // 2. Persist latest coordinates in PostgreSQL DeliveryProfile
+            try {
+                await database_1.prisma.deliveryProfile.updateMany({
+                    where: { userId: partnerId },
+                    data: {
+                        currentLocationLat: payload.lat,
+                        currentLocationLng: payload.lng,
+                        updatedAt: new Date()
+                    }
                 });
             }
-            catch (kafkaError) {
-                console.error('Failed to publish location to Kafka:', kafkaError);
-                // Fallback or just log depending on strictness
+            catch (dbErr) {
+                // Non-fatal if profile not created yet
             }
-            // Return 202 Accepted immediately for blazing-fast performance
+            // 3. Publish to Kafka if Kafka is enabled
+            if (process.env.ENABLE_KAFKA === 'true') {
+                try {
+                    await kafka_1.producer.send({
+                        topic: 'delivery-location-updates',
+                        messages: [{ value: JSON.stringify(payload) }]
+                    });
+                }
+                catch (kafkaError) {
+                    console.warn('Failed to publish location to Kafka:', kafkaError?.message);
+                }
+            }
+            // Return 202 Accepted immediately
             res.status(202).json({ success: true, message: 'Location update accepted' });
         }
         catch (error) {

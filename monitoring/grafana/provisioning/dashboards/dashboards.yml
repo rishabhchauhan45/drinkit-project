@@ -1,0 +1,12 @@
+apiVersion: 1
+
+providers:
+  - name: 'DrinkIt Dashboards'
+    orgId: 1
+    folder: 'DrinkIt Observability'
+    type: file
+    disableDeletion: false
+    editable: true
+    options:
+      path: /var/lib/grafana/dashboards
+

@@ -1,18 +1,21 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
-import { PackageOpen, ChevronRight, Clock } from 'lucide-react';
+import { PackageOpen, ChevronRight, Clock, FileDown, AlertCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { useAuth } from '@/hooks/useAuth';
 import { useUserOrders } from '@/hooks/useOrders';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageLoader } from '@/components/ui/loading-spinner';
+import { orderService } from '@/services/order.service';
 import type { OrderStatus } from '@/types';
 
 export default function OrdersPage() {
   const { user } = useAuth();
   const { data: orders, isLoading } = useUserOrders(user?.id || '');
+  const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
   if (isLoading) return <PageLoader />;
 
@@ -32,6 +35,20 @@ export default function OrdersPage() {
     );
   }
 
+  const handleDownloadInvoice = async (orderId: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    try {
+      setDownloadingId(orderId);
+      await orderService.downloadInvoice(orderId);
+    } catch (err: any) {
+      console.error('Invoice download failed:', err);
+      alert('Unable to download invoice at this moment. Please try again.');
+    } finally {
+      setDownloadingId(null);
+    }
+  };
+
   const getStatusBadge = (status: OrderStatus) => {
     switch (status) {
       case 'DELIVERED':
@@ -40,6 +57,8 @@ export default function OrdersPage() {
         return <Badge variant="destructive">Cancelled</Badge>;
       case 'OUT_FOR_DELIVERY':
         return <Badge variant="warning" className="bg-blue-100 text-blue-700 border-blue-200">Out for Delivery</Badge>;
+      case 'CONFIRMED':
+        return <Badge variant="outline" className="bg-emerald-100 text-emerald-700 border-emerald-200">Confirmed</Badge>;
       default:
         return <Badge variant="outline" className="bg-amber-100 text-amber-700 border-amber-200">{status}</Badge>;
     }
@@ -47,7 +66,9 @@ export default function OrdersPage() {
 
   return (
     <div className="space-y-6">
-      <h1 className="text-2xl font-bold">My Orders</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-2xl font-bold">My Orders</h1>
+      </div>
       
       <div className="space-y-4">
         {orders.map((order) => (
@@ -73,9 +94,22 @@ export default function OrdersPage() {
                       </p>
                     </div>
                   </div>
-                  <div className="text-right">
-                    <p className="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Total</p>
-                    <p className="font-bold text-lg">₹{Math.round(order.totalAmount).toLocaleString('en-IN')}</p>
+                  <div className="flex items-center gap-4">
+                    {order.status !== 'CANCELLED' && order.status !== 'PENDING' && (
+                      <button
+                        onClick={(e) => handleDownloadInvoice(order.id, e)}
+                        disabled={downloadingId === order.id}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 border border-emerald-200 transition-colors shadow-sm disabled:opacity-50"
+                        title="Download GST-compliant PDF invoice"
+                      >
+                        <FileDown className="h-3.5 w-3.5" />
+                        {downloadingId === order.id ? 'Generating...' : 'Download Invoice'}
+                      </button>
+                    )}
+                    <div className="text-right">
+                      <p className="text-xs text-muted-foreground uppercase tracking-wider mb-0.5">Total</p>
+                      <p className="font-bold text-lg">₹{Math.round(order.totalAmount).toLocaleString('en-IN')}</p>
+                    </div>
                   </div>
                 </div>
 
@@ -110,8 +144,18 @@ export default function OrdersPage() {
                 </div>
 
                 {/* Mobile Status */}
-                <div className="sm:hidden px-6 pb-4 pt-1">
+                <div className="sm:hidden px-6 pb-4 pt-1 flex items-center justify-between">
                   {getStatusBadge(order.status)}
+                  {order.status !== 'CANCELLED' && order.status !== 'PENDING' && (
+                    <button
+                      onClick={(e) => handleDownloadInvoice(order.id, e)}
+                      disabled={downloadingId === order.id}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded bg-emerald-50 text-emerald-700 border border-emerald-200"
+                    >
+                      <FileDown className="h-3 w-3" />
+                      Invoice
+                    </button>
+                  )}
                 </div>
 
               </CardContent>

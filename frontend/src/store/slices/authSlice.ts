@@ -6,6 +6,11 @@ interface AuthUser {
   name: string;
   role: string;
   phone?: string;
+  age?: number;
+  isVerified?: boolean;
+  aadhaarLast4?: string;
+  kycMethod?: string;
+  verifiedAt?: string;
 }
 
 interface AuthState {
@@ -89,11 +94,36 @@ const authSlice = createSlice({
         localStorage.setItem('drinkit_age_verified', String(action.payload));
       }
     },
+    updateUserKyc: (
+      state,
+      action: PayloadAction<{
+        isVerified: boolean;
+        aadhaarLast4?: string;
+        kycMethod?: string;
+        verifiedAt?: string;
+        age?: number;
+      }>
+    ) => {
+      state.isAgeVerified = action.payload.isVerified;
+      if (state.user) {
+        state.user.isVerified = action.payload.isVerified;
+        if (action.payload.aadhaarLast4) state.user.aadhaarLast4 = action.payload.aadhaarLast4;
+        if (action.payload.kycMethod) state.user.kycMethod = action.payload.kycMethod;
+        if (action.payload.verifiedAt) state.user.verifiedAt = action.payload.verifiedAt;
+        if (action.payload.age) state.user.age = action.payload.age;
+      }
+      if (typeof window !== 'undefined') {
+        localStorage.setItem('drinkit_age_verified', String(action.payload.isVerified));
+        if (state.user) {
+          localStorage.setItem('drinkit_user', JSON.stringify(state.user));
+        }
+      }
+    },
     setLoading: (state, action: PayloadAction<boolean>) => {
       state.isLoading = action.payload;
     },
   },
 });
 
-export const { setCredentials, logout, setAgeVerified, setLoading } = authSlice.actions;
+export const { setCredentials, logout, setAgeVerified, updateUserKyc, setLoading } = authSlice.actions;
 export default authSlice.reducer;

@@ -37,14 +37,34 @@ export const authController = {
       const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET!, { expiresIn: '15m' });
       const refreshToken = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET!, { expiresIn: '7d' });
       
+      const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
       res.cookie('refreshToken', refreshToken, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        secure: isHttps,
+        sameSite: isHttps ? 'none' : 'lax',
         maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
       });
       
-      res.status(201).json({ success: true, message: 'Registration successful', data: { token, user: { id: user.id, email, name, role: user.role } } });
+      res.status(201).json({ 
+        success: true, 
+        message: 'Registration successful', 
+        data: { 
+          token, 
+          refreshToken,
+          user: { 
+            id: user.id, 
+            email, 
+            name, 
+            role: user.role,
+            phone: user.phone,
+            age: user.age,
+            isVerified: user.isVerified,
+            aadhaarLast4: user.aadhaarLast4,
+            kycMethod: user.kycMethod,
+            verifiedAt: user.verifiedAt
+          } 
+        } 
+      });
     } catch (error: any) { 
       next(error); 
     }
@@ -60,25 +80,53 @@ export const authController = {
       const token = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET!, { expiresIn: '15m' });
       const refreshToken = jwt.sign({ id: user.id, role: user.role }, process.env.JWT_SECRET!, { expiresIn: '7d' });
       
+      const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
       res.cookie('refreshToken', refreshToken, {
         httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
+        secure: isHttps,
+        sameSite: isHttps ? 'none' : 'lax',
         maxAge: 7 * 24 * 60 * 60 * 1000 // 7 days
       });
       
-      res.json({ success: true, data: { token, user: { id: user.id, email: user.email, name: user.name, role: user.role } } });
+      res.json({ 
+        success: true, 
+        data: { 
+          token, 
+          refreshToken,
+          user: { 
+            id: user.id, 
+            email: user.email, 
+            name: user.name, 
+            role: user.role,
+            phone: user.phone,
+            age: user.age,
+            isVerified: user.isVerified,
+            aadhaarLast4: user.aadhaarLast4,
+            kycMethod: user.kycMethod,
+            verifiedAt: user.verifiedAt
+          } 
+        } 
+      });
     } catch (error: any) { res.status(400).json({ success: false, error: error.message }); }
   },
   async refresh(req: any, res: any) {
     try {
-      const refreshToken = req.cookies?.refreshToken;
+      const refreshToken = req.cookies?.refreshToken || req.body?.refreshToken;
       if (!refreshToken) return res.status(401).json({ success: false, error: 'No refresh token provided' });
       
       const decoded: any = jwt.verify(refreshToken, process.env.JWT_SECRET!);
       const token = jwt.sign({ id: decoded.id, role: decoded.role }, process.env.JWT_SECRET!, { expiresIn: '15m' });
+      const newRefreshToken = jwt.sign({ id: decoded.id, role: decoded.role }, process.env.JWT_SECRET!, { expiresIn: '7d' });
       
-      res.json({ success: true, data: { token } });
+      const isHttps = req.secure || req.headers['x-forwarded-proto'] === 'https';
+      res.cookie('refreshToken', newRefreshToken, {
+        httpOnly: true,
+        secure: isHttps,
+        sameSite: isHttps ? 'none' : 'lax',
+        maxAge: 7 * 24 * 60 * 60 * 1000
+      });
+
+      res.json({ success: true, data: { token, refreshToken: newRefreshToken } });
     } catch (error: any) {
       res.status(401).json({ success: false, error: 'Invalid refresh token' });
     }

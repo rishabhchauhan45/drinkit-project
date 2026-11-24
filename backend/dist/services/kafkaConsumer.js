@@ -5,6 +5,9 @@ const kafka_1 = require("../config/kafka");
 const socket_1 = require("../controllers/socket");
 const database_1 = require("../config/database");
 const startDeliveryLocationConsumer = async () => {
+    if (process.env.ENABLE_KAFKA === 'false') {
+        return;
+    }
     try {
         await kafka_1.consumer.subscribe({ topic: 'delivery-location-updates', fromBeginning: false });
         await kafka_1.consumer.run({

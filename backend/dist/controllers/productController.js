@@ -2,7 +2,8 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.productController = void 0;
 const Product_1 = require("../models/Product");
-const database_1 = require("../config/database");
+const cache_1 = require("../utils/cache");
+const aiPairingService_1 = require("../services/aiPairingService");
 const zod_1 = require("zod");
 const productSchema = zod_1.z.object({
     name: zod_1.z.string().min(2, 'Name is required'),
@@ -20,27 +21,26 @@ const productSchema = zod_1.z.object({
     images: zod_1.z.array(zod_1.z.string()).optional(),
     stock: zod_1.z.number().min(0, 'Stock cannot be negative').or(zod_1.z.string().regex(/^\d+$/).transform(Number).refine(val => val >= 0, 'Stock cannot be negative')),
     tags: zod_1.z.array(zod_1.z.string()).optional(),
-    isActive: zod_1.z.boolean().optional()
+    pairings: zod_1.z.array(zod_1.z.string()).optional(),
+    rating: zod_1.z.number().min(0).max(5).optional(),
+    reviewsCount: zod_1.z.number().min(0).optional(),
+    isFeatured: zod_1.z.boolean().optional(),
+    isActive: zod_1.z.boolean().optional(),
 });
 exports.productController = {
     async getAllProducts(req, res) {
         try {
-            const { category, search, minPrice, maxPrice, brand, page = 1, limit = 10 } = req.query;
-            const cacheKey = `products:${JSON.stringify(req.query)}`;
-            let cached = null;
-            try {
-                cached = await database_1.redis.get(cacheKey);
-            }
-            catch (redisErr) {
-                console.warn('Redis get error:', redisErr);
-            }
-            if (cached)
-                return res.json({ success: true, data: JSON.parse(cached), cached: true });
-            const filter = { isActive: true };
+            const { category, search, minPrice, maxPrice, abvMin, abvMax, inStock, sort, page = 1, limit = 12 } = req.query;
+            const filter = { isActive: { $ne: false } };
             if (category)
-                filter.category = category;
-            if (brand)
-                filter.brand = brand;
+                filter.category = category.toUpperCase();
+            if (search) {
+                filter.$or = [
+                    { name: { $regex: search, $options: 'i' } },
+                    { brand: { $regex: search, $options: 'i' } },
+                    { tags: { $in: [new RegExp(search, 'i')] } }
+                ];
+            }
             if (minPrice || maxPrice) {
                 filter.price = {};
                 if (minPrice)
@@ -48,51 +48,61 @@ exports.productController = {
                 if (maxPrice)
                     filter.price.$lte = Number(maxPrice);
             }
-            if (search)
-                filter.$text = { $search: search };
-            const products = await Product_1.Product.find(filter).skip((Number(page) - 1) * Number(limit)).limit(Number(limit)).populate('pairings');
-            try {
-                await database_1.redis.set(cacheKey, JSON.stringify(products), 'EX', 300);
+            if (abvMin || abvMax) {
+                filter.abv = {};
+                if (abvMin)
+                    filter.abv.$gte = Number(abvMin);
+                if (abvMax)
+                    filter.abv.$lte = Number(abvMax);
             }
-            catch (redisErr) {
-                console.warn('Redis set error:', redisErr);
-            }
-            res.json({ success: true, data: products, page: Number(page), limit: Number(limit), total: await Product_1.Product.countDocuments(filter) });
+            if (inStock === 'true')
+                filter.stock = { $gt: 0 };
+            let sortConfig = { createdAt: -1 };
+            if (sort === 'price_asc')
+                sortConfig = { price: 1 };
+            if (sort === 'price_desc')
+                sortConfig = { price: -1 };
+            if (sort === 'rating')
+                sortConfig = { rating: -1 };
+            if (sort === 'popular')
+                sortConfig = { reviewsCount: -1 };
+            const products = await Product_1.Product.find(filter)
+                .sort(sortConfig)
+                .skip((Number(page) - 1) * Number(limit))
+                .limit(Number(limit))
+                .populate('pairings');
+            const total = await Product_1.Product.countDocuments(filter);
+            res.json({
+                success: true,
+                data: products,
+                page: Number(page),
+                limit: Number(limit),
+                total
+            });
         }
         catch (error) {
-            console.error('getAllProducts Error:', error);
-            res.status(400).json({ success: false, error: error.message, stack: error.stack });
+            res.status(400).json({ success: false, error: error.message });
         }
     },
     async getDeals(req, res) {
         try {
-            const { page = 1, limit = 10 } = req.query;
-            const cacheKey = `products:deals:${page}:${limit}`;
-            let cached = null;
-            try {
-                cached = await database_1.redis.get(cacheKey);
-            }
-            catch (redisErr) {
-                console.warn('Redis get error:', redisErr);
-            }
-            if (cached)
-                return res.json({ success: true, data: JSON.parse(cached), cached: true });
-            const filter = { isActive: true, discount: { $gt: 0 } };
+            const { category, page = 1, limit = 12 } = req.query;
+            const filter = {
+                isActive: { $ne: false },
+                discount: { $gt: 0 }
+            };
+            if (category)
+                filter.category = category.toUpperCase();
             const products = await Product_1.Product.find(filter)
+                .sort({ discount: -1 })
                 .skip((Number(page) - 1) * Number(limit))
                 .limit(Number(limit))
                 .populate('pairings');
-            try {
-                await database_1.redis.set(cacheKey, JSON.stringify(products), 'EX', 300);
-            }
-            catch (redisErr) {
-                console.warn('Redis set error:', redisErr);
-            }
-            res.json({ success: true, data: products, page: Number(page), limit: Number(limit), total: await Product_1.Product.countDocuments(filter) });
+            const total = await Product_1.Product.countDocuments(filter);
+            res.json({ success: true, data: products, page: Number(page), limit: Number(limit), total });
         }
         catch (error) {
-            console.error('getDeals Error:', error);
-            res.status(400).json({ success: false, error: error.message, stack: error.stack });
+            res.status(400).json({ success: false, error: error.message });
         }
     },
     async getProductById(req, res) {
@@ -110,14 +120,7 @@ exports.productController = {
         try {
             const validatedData = productSchema.parse(req.body);
             const product = await Product_1.Product.create(validatedData);
-            try {
-                const keys = await database_1.redis.keys('products:*');
-                if (keys.length > 0)
-                    await database_1.redis.del(...keys);
-            }
-            catch (redisErr) {
-                console.warn('Redis cache clear error:', redisErr);
-            }
+            await (0, cache_1.invalidateProductCache)();
             res.status(201).json({ success: true, message: 'Product created successfully', data: product });
         }
         catch (error) {
@@ -130,14 +133,7 @@ exports.productController = {
             const product = await Product_1.Product.findByIdAndUpdate(req.params.id, validatedData, { new: true });
             if (!product)
                 return res.status(404).json({ success: false, message: 'Product not found', errors: [] });
-            try {
-                const keys = await database_1.redis.keys('products:*');
-                if (keys.length > 0)
-                    await database_1.redis.del(...keys);
-            }
-            catch (redisErr) {
-                console.warn('Redis cache clear error:', redisErr);
-            }
+            await (0, cache_1.invalidateProductCache)();
             res.json({ success: true, message: 'Product updated successfully', data: product });
         }
         catch (error) {
@@ -146,20 +142,36 @@ exports.productController = {
     },
     async deleteProduct(req, res) {
         try {
-            // Soft delete: Deactivate the product to preserve references in carts/wishlists
             await Product_1.Product.findByIdAndUpdate(req.params.id, { isActive: false });
-            try {
-                const keys = await database_1.redis.keys('products:*');
-                if (keys.length > 0)
-                    await database_1.redis.del(...keys);
-            }
-            catch (redisErr) {
-                console.warn('Redis cache clear error:', redisErr);
-            }
-            res.json({ success: true, message: 'Product deleted' });
+            await (0, cache_1.invalidateProductCache)();
+            res.json({ success: true, message: 'Product deactivated' });
         }
         catch (error) {
             res.status(400).json({ success: false, error: error.message });
+        }
+    },
+    async getProductPairings(req, res, next) {
+        try {
+            const pairings = await aiPairingService_1.aiPairingService.getPairingsForProduct(req.params.id);
+            res.json({ success: true, data: pairings });
+        }
+        catch (error) {
+            next(error);
+        }
+    },
+    async getCartPairings(req, res, next) {
+        try {
+            const { items, productIds } = req.body;
+            const ids = Array.isArray(productIds)
+                ? productIds
+                : Array.isArray(items)
+                    ? items.map((i) => i.productId || i.id || i)
+                    : [];
+            const pairings = await aiPairingService_1.aiPairingService.getPairingsForCart(ids);
+            res.json({ success: true, data: pairings });
+        }
+        catch (error) {
+            next(error);
         }
     }
 };
