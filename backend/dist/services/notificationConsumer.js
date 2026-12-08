@@ -176,15 +176,15 @@ const generatePdfInvoice = async (orderId) => {
                 .text(`₹${order.deliveryFee.toFixed(2)}`, valueX, y, { align: 'right', width: valueWidth });
             y += 16;
         }
-        // GST Breakdown (18%: CGST 9% + SGST 9%)
+        // GST Breakdown (5%: CGST 2.5% + SGST 2.5%)
         const cgst = order.tax / 2;
         const sgst = order.tax / 2;
         doc
-            .text('CGST (9%):', summaryX, y)
+            .text('CGST (2.5%):', summaryX, y)
             .text(`₹${cgst.toFixed(2)}`, valueX, y, { align: 'right', width: valueWidth });
         y += 16;
         doc
-            .text('SGST (9%):', summaryX, y)
+            .text('SGST (2.5%):', summaryX, y)
             .text(`₹${sgst.toFixed(2)}`, valueX, y, { align: 'right', width: valueWidth });
         y += 16;
         if (order.discount > 0) {

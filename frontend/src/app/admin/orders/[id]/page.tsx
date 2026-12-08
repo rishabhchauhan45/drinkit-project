@@ -11,6 +11,7 @@ import { orderService } from '@/services/order.service';
 import type { Order } from '@/types';
 
 import { adminService } from '@/services/admin.service';
+import { handleImageError } from '@/lib/images';
 
 export default function AdminOrderDetailsPage() {
   const { id } = useParams() as { id: string };
@@ -142,7 +143,7 @@ export default function AdminOrderDetailsPage() {
                   <div key={idx} className="flex items-center justify-between py-4 first:pt-0 last:pb-0">
                     <div className="flex items-center gap-4">
                       {item.image && (
-                        <img src={item.image} alt={item.name} className="h-12 w-12 rounded-md object-cover bg-muted" />
+                        <img src={item.image} alt={item.name} onError={handleImageError} className="h-12 w-12 rounded-md object-cover bg-muted" />
                       )}
                       <div>
                         <p className="font-medium">{item.name}</p>

@@ -12,6 +12,7 @@ import {
   removeCoupon,
 } from '@/store/slices/cartSlice';
 import { setCartDrawerOpen as setUiCartDrawerOpen } from '@/store/slices/uiSlice';
+import { calculateBillBreakdown } from '@/lib/pricing';
 import type { CartItem } from '@/types';
 
 export function useCart() {
@@ -23,18 +24,17 @@ export function useCart() {
     [items]
   );
 
-  const subtotal = useMemo(
-    () => items.reduce((sum, item) => sum + item.price * item.quantity, 0),
-    [items]
-  );
-
-  const deliveryFee = subtotal > 500 ? 0 : 40;
-
-  const tax = useMemo(() => subtotal * 0.18, [subtotal]);
-
-  const total = useMemo(
-    () => subtotal + deliveryFee + tax - couponDiscount,
-    [subtotal, deliveryFee, tax, couponDiscount]
+  const {
+    itemSubtotal: subtotal,
+    deliveryFee,
+    gstAmount: tax,
+    grandTotal: total,
+  } = useMemo(
+    () => calculateBillBreakdown(
+      items.reduce((sum, item) => sum + item.price * item.quantity, 0),
+      couponDiscount
+    ),
+    [items, couponDiscount]
   );
 
   const savings = useMemo(

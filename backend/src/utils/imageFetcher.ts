@@ -21,58 +21,44 @@ export const CATEGORY_TAG_MAP: Record<string, string> = {
 // Verified high-res fallback URLs per category
 export const VERIFIED_FALLBACKS: Record<string, string[]> = {
   WHISKEY: [
+    "https://i.pinimg.com/736x/5f/90/da/5f90da480d9c0e0f84f1955ea7c98e50.jpg",
     "https://images.unsplash.com/photo-1527281400683-1aae777175f8?w=800&q=80",
     "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&q=80",
-    "https://images.unsplash.com/photo-1569529465841-dfecdab7503b?w=800&q=80",
-    "https://images.unsplash.com/photo-1508253578933-20b529302151?w=800&q=80",
-    "https://images.unsplash.com/photo-1614313511387-1436a4480ebb?w=800&q=80",
-    "https://images.unsplash.com/photo-1582878826629-29b7ad1cdc43?w=800&q=80",
-    "https://images.unsplash.com/photo-1563227812-0ea4c22e6cc8?w=800&q=80",
-    "https://images.unsplash.com/photo-1595981267035-7b04ca84a82d?w=800&q=80",
   ],
   BEER: [
+    "https://i.pinimg.com/736x/1c/b0/1d/1cb01d71a4e0ce1dc227ed10ffe2de97.jpg",
     "https://images.unsplash.com/photo-1600788886242-5c96aabe3757?w=800&q=80",
     "https://images.unsplash.com/photo-1535958636474-b021ee887b13?w=800&q=80",
-    "https://images.unsplash.com/photo-1566633806327-68e152aaf26d?w=800&q=80",
-    "https://images.unsplash.com/photo-1608270119299-a681284d7d11?w=800&q=80",
-    "https://images.unsplash.com/photo-1571613316887-6f8d5cbf7ef7?w=800&q=80",
-    "https://images.unsplash.com/photo-1584225064785-c62a8b43d148?w=800&q=80",
   ],
   VODKA: [
+    "https://i.pinimg.com/736x/af/3a/27/af3a278e9fecf6667f7ea637245b6b01.jpg",
     "https://images.unsplash.com/photo-1599940824399-b87987ceb72a?w=800&q=80",
     "https://images.unsplash.com/photo-1551024709-8f23befc6f87?w=800&q=80",
-    "https://images.unsplash.com/photo-1613478223719-2ab802602423?w=800&q=80",
-    "https://images.unsplash.com/photo-1560512823-829485b8bf24?w=800&q=80",
   ],
   GIN: [
+    "https://i.pinimg.com/1200x/c1/37/0c/c1370cd7992c7df1dd77ef5d86f9b528.jpg",
     "https://images.unsplash.com/photo-1609825488888-3a766db05542?w=800&q=80",
     "https://images.unsplash.com/photo-1527661591475-527312dd65f5?w=800&q=80",
-    "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&q=80",
-    "https://images.unsplash.com/photo-1556881286-fc6915169721?w=800&q=80",
   ],
   RUM: [
+    "https://i.pinimg.com/736x/af/e5/13/afe513b868fac9a117ecba7794eb5810.jpg",
     "https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?w=800&q=80",
     "https://images.unsplash.com/photo-1541544741938-0af808871cc0?w=800&q=80",
-    "https://images.unsplash.com/photo-1527281400683-1aae777175f8?w=800&q=80",
-    "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800&q=80",
   ],
   WINE: [
+    "https://i.pinimg.com/736x/40/c7/36/40c73645274725de69af9c27f8d04a3d.jpg",
     "https://images.unsplash.com/photo-1510812431401-41d2bd2722f3?w=800&q=80",
     "https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?w=800&q=80",
-    "https://images.unsplash.com/photo-1558001373-4b93452086ac?w=800&q=80",
-    "https://images.unsplash.com/photo-1586370434639-0fe43b2d32e6?w=800&q=80",
   ],
   MIXERS: [
+    "https://i.pinimg.com/736x/0b/2e/ca/0b2eca549b25854f1985d96cfc3e54a8.jpg",
     "https://images.unsplash.com/photo-1622483767028-3f66f32aef97?w=800&q=80",
     "https://images.unsplash.com/photo-1556881286-fc6915169721?w=800&q=80",
-    "https://images.unsplash.com/photo-1581009146145-b5ef050c2e1e?w=800&q=80",
   ],
   SNACKS: [
+    "https://i.pinimg.com/736x/d2/11/e1/d211e1bc2426e5e00a58b2723d492893.jpg",
     "https://images.unsplash.com/photo-1599490659213-e2b9527bd087?w=800&q=80",
     "https://images.unsplash.com/photo-1508061252224-237ff54ed5a8?w=800&q=80",
-    "https://images.unsplash.com/photo-1621447504864-d8686e12698c?w=800&q=80",
-    "https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=800&q=80",
-    "https://images.unsplash.com/photo-1576483525282-3714f3b6147a?w=800&q=80",
   ],
 };
 

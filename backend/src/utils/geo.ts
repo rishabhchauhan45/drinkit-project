@@ -67,37 +67,16 @@ export function calculateDynamicDeliveryFee(
   isFreeDelivery: boolean;
   freeDeliveryThreshold: number;
 } {
-  const FREE_DELIVERY_THRESHOLD = 1500;
-  const BASE_FEE = 30; // covers first 3 km
-  const BASE_KM = 3;
-  const PER_KM_RATE = 10;
-
-  if (subtotal >= FREE_DELIVERY_THRESHOLD) {
-    return {
-      deliveryFee: 0,
-      baseFee: BASE_FEE,
-      distanceFee: 0,
-      distanceKm,
-      isFreeDelivery: true,
-      freeDeliveryThreshold: FREE_DELIVERY_THRESHOLD
-    };
-  }
-
-  let distanceFee = 0;
-  if (distanceKm > BASE_KM) {
-    const extraKm = Math.ceil(distanceKm - BASE_KM);
-    distanceFee = extraKm * PER_KM_RATE;
-  }
-
-  const deliveryFee = BASE_FEE + distanceFee;
+  const BASE_FEE = 20;
+  const deliveryFee = subtotal > 0 ? BASE_FEE : 0;
 
   return {
     deliveryFee,
     baseFee: BASE_FEE,
-    distanceFee,
+    distanceFee: 0,
     distanceKm,
     isFreeDelivery: false,
-    freeDeliveryThreshold: FREE_DELIVERY_THRESHOLD
+    freeDeliveryThreshold: 0
   };
 }
 

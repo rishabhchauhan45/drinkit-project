@@ -4,7 +4,12 @@
   "private": true,
   "description": "DrinkIt — Premium Quick-Commerce Alcohol & Snacks Delivery Monorepo",
   "scripts": {
-    "dev": "npm run dev --prefix frontend",
+    "predev": "node scripts/free-ports.js",
+    "backend": "npm run dev --prefix backend",
+    "frontend": "npm run dev --prefix frontend",
+    "dev": "concurrently -k -n \"BACKEND,FRONTEND\" -c \"cyan,green\" \"npm run backend\" \"npm run frontend\"",
+    "dev:docker": "docker compose up -d && concurrently -k -n \"BACKEND,FRONTEND\" -c \"cyan,green\" \"npm run backend\" \"npm run frontend\"",
+    "docker:down": "docker compose down",
     "dev:frontend": "npm run dev --prefix frontend",
     "dev:backend": "npm run dev --prefix backend",
     "build:frontend": "npm run build --prefix frontend",
@@ -12,6 +17,8 @@
     "build": "npm run build --prefix backend && npm run build --prefix frontend",
     "start:frontend": "npm run start --prefix frontend",
     "start:backend": "npm run start --prefix backend"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7"
   }
 }
-

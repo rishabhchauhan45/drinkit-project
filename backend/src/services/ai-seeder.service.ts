@@ -72,8 +72,8 @@ export const aiSeederService = {
         totalAmount += randomProduct.price * quantity;
       }
       
-      const deliveryFee = totalAmount > 500 ? 0 : 40;
-      const tax = totalAmount * 0.18;
+      const deliveryFee = 20;
+      const tax = Math.round(totalAmount * 0.05);
       const orderTotal = totalAmount + deliveryFee + tax;
       
       // Random date within the last 30 days

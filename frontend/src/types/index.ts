@@ -185,6 +185,7 @@ export interface PaginatedResponse<T> {
   limit: number;
   total: number;
   cached?: boolean;
+  categoryCounts?: Record<string, number>;
 }
 
 // ---------- Request Types ----------

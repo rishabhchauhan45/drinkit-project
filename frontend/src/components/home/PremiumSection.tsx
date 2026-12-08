@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { Crown, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { HERO_BANNER_IMAGE, handleImageError } from '@/lib/images';
 
 export default function PremiumSection() {
   return (
@@ -10,8 +11,9 @@ export default function PremiumSection() {
       {/* Background image with overlay */}
       <div className="absolute inset-0 z-0">
         <img 
-          src="https://images.unsplash.com/photo-1514362545857-3bc16c4c7d1b?q=80&w=2070&auto=format&fit=crop" 
+          src={HERO_BANNER_IMAGE} 
           alt="Premium Collection" 
+          onError={handleImageError}
           className="h-full w-full object-cover opacity-20 mix-blend-luminosity"
         />
         <div className="absolute inset-0 bg-gradient-to-r from-teal-950 via-teal-950/90 to-transparent" />

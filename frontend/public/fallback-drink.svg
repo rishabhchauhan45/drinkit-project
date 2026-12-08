@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 400" fill="none">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="400" y2="400" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#090D16" />
+      <stop offset="100%" stop-color="#111827" />
+    </linearGradient>
+    <linearGradient id="accent" x1="120" y1="80" x2="280" y2="320" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#22D3EE" />
+    </linearGradient>
+  </defs>
+  <rect width="400" height="400" rx="32" fill="url(#bg)" />
+  <circle cx="200" cy="180" r="88" fill="#10B981" fill-opacity="0.12" />
+  <path d="M172 95h56v28l18 28c6 9 9 20 9 31v106c0 13-11 24-24 24h-62c-13 0-24-11-24-24V182c0-11 3-22 9-31l18-28V95z" stroke="url(#accent)" stroke-width="8" stroke-linejoin="round" />
+  <path d="M172 123h56" stroke="url(#accent)" stroke-width="6" stroke-linecap="round" />
+  <text x="200" y="352" text-anchor="middle" fill="#94A3B8" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" letter-spacing="3">DRINKIT</text>
+</svg>

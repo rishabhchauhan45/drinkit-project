@@ -10,6 +10,7 @@ export const productService = {
     if (filters.minPrice !== undefined) params.append('minPrice', String(filters.minPrice));
     if (filters.maxPrice !== undefined) params.append('maxPrice', String(filters.maxPrice));
     if (filters.brand) params.append('brand', filters.brand);
+    if (filters.sort) params.append('sort', filters.sort);
     if (filters.page) params.append('page', String(filters.page));
     if (filters.limit) params.append('limit', String(filters.limit));
 

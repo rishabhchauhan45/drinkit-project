@@ -173,7 +173,10 @@ Return strict JSON with this shape:
             await database_1.redis.setex(cacheKey, 86400, JSON.stringify(recommendations));
         }
         catch (err) {
-            console.warn(`[AIPairing] Redis cache write failed for ${cacheKey}:`, err);
+            const msg = err?.message || String(err);
+            if (!msg.includes('NOPERM') && !msg.includes('READONLY')) {
+                console.warn(`[AIPairing] Redis cache write failed for ${cacheKey}:`, msg);
+            }
         }
         return recommendations;
     },

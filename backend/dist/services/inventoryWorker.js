@@ -84,7 +84,13 @@ const cleanupExpiredReservations = async () => {
         }
     }
     catch (err) {
-        console.error('[InventoryWorker] Error in cleanupExpiredReservations sweep:', err);
+        const msg = err?.message || String(err);
+        if (msg.includes("Can't reach database server") || err?.name === 'PrismaClientInitializationError') {
+            console.warn('⚠️ [InventoryWorker] Sweep skipped (PostgreSQL unavailable/cold-starting).');
+        }
+        else {
+            console.error('[InventoryWorker] Error in cleanupExpiredReservations sweep:', msg);
+        }
     }
 };
 exports.cleanupExpiredReservations = cleanupExpiredReservations;

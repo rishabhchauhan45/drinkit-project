@@ -3,6 +3,7 @@ import { Card, CardContent, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import Link from "next/link";
 import { ShoppingCart } from "lucide-react";
+import { CATEGORY_IMAGE_MAP, SAFE_FALLBACK_IMAGE, handleImageError } from "@/lib/images";
 
 export interface Product {
   _id: string;
@@ -28,8 +29,9 @@ export function ProductCard({ product }: { product: Product }) {
             </Badge>
           )}
           <img 
-            src={product.images[0] || 'https://images.unsplash.com/photo-1527281400683-1aae777175f8?q=80&w=300'} 
+            src={product.images[0] || CATEGORY_IMAGE_MAP[product.category] || SAFE_FALLBACK_IMAGE} 
             alt={product.name} 
+            onError={(e) => handleImageError(e, CATEGORY_IMAGE_MAP[product.category] || SAFE_FALLBACK_IMAGE)}
             className="object-contain h-full w-full transform transition-transform group-hover:scale-105" 
           />
         </div>

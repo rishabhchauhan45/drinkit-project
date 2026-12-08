@@ -3,7 +3,7 @@ import mongoose from 'mongoose';
 import Redis from 'ioredis';
 
 export const prisma = new PrismaClient({
-  log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
+  log: ['warn'],
 });
 
 const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';

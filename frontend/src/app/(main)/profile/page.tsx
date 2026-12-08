@@ -44,7 +44,7 @@ export default function ProfilePage() {
                     Verify 21+ Aadhaar e-KYC
                   </button>
                 )}
-                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-50 px-3 py-1 text-xs font-medium text-amber-700">
+                <div className="inline-flex items-center gap-1.5 rounded-full bg-amber-500/15 border border-amber-500/25 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
                   <User className="h-4 w-4" />
                   {user?.role === 'ADMIN' ? 'Admin Account' : 'Member'}
                 </div>

@@ -4,6 +4,7 @@
   "description": "DrinkIt Backend API",
   "main": "dist/index.js",
   "scripts": {
+    "predev": "node -e \"const fs=require('fs'),cp=require('child_process');if(fs.existsSync('../scripts/free-ports.js'))cp.execFileSync(process.execPath,['../scripts/free-ports.js','5000'],{stdio:'inherit'})\"",
     "dev": "nodemon src/index.ts",
     "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",

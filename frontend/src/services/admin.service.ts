@@ -29,6 +29,8 @@ export interface AdminOrder {
   user: { name: string; email: string; phone: string; };
   products: any;
   totalAmount: number;
+  deliveryFee?: number;
+  tax?: number;
   status: string;
   paymentStatus: string;
   createdAt: string;

@@ -8,7 +8,7 @@ const client_1 = require("@prisma/client");
 const mongoose_1 = __importDefault(require("mongoose"));
 const ioredis_1 = __importDefault(require("ioredis"));
 exports.prisma = new client_1.PrismaClient({
-    log: process.env.NODE_ENV === 'development' ? ['warn', 'error'] : ['error'],
+    log: ['warn'],
 });
 const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
 const isTls = redisUrl.startsWith('rediss://') || redisUrl.includes('upstash.io');

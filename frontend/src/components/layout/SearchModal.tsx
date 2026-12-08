@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Search, X, Clock, TrendingUp, ArrowRight } from 'lucide-react';
+import { Search, X, TrendingUp, ArrowRight } from 'lucide-react';
 import { useDispatch, useSelector } from 'react-redux';
 import Link from 'next/link';
 import type { RootState } from '@/store/store';
@@ -10,6 +10,7 @@ import { setSearchOpen } from '@/store/slices/uiSlice';
 import { useDebounce } from '@/hooks/useDebounce';
 import { useSearchProducts } from '@/hooks/useProducts';
 import { PriceDisplay } from '@/components/ui/price-display';
+import { CATEGORY_IMAGE_MAP, SAFE_FALLBACK_IMAGE, handleImageError } from '@/lib/images';
 
 const trendingSearches = [
   'Johnnie Walker',
@@ -60,7 +61,7 @@ export default function SearchModal() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="absolute inset-0 bg-black/40 backdrop-blur-sm"
+            className="absolute inset-0 bg-black/60 backdrop-blur-sm"
             onClick={handleClose}
           />
 
@@ -72,16 +73,16 @@ export default function SearchModal() {
             transition={{ type: 'spring', damping: 25, stiffness: 300 }}
             className="relative mx-auto mt-20 w-full max-w-2xl px-4"
           >
-            <div className="rounded-2xl bg-background shadow-soft-lg border overflow-hidden">
+            <div className="rounded-2xl bg-white dark:bg-[#111827] shadow-soft-lg border border-slate-200 dark:border-white/10 overflow-hidden">
               {/* Search Input */}
-              <div className="flex items-center gap-3 border-b px-4">
-                <Search className="h-5 w-5 text-muted-foreground shrink-0" />
+              <div className="flex items-center gap-3 border-b border-slate-200 dark:border-white/10 px-4">
+                <Search className="h-5 w-5 text-emerald-500 shrink-0" />
                 <input
                   ref={inputRef}
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search for drinks, brands, snacks..."
-                  className="flex-1 py-4 text-base bg-transparent outline-none placeholder:text-muted-foreground"
+                  className="flex-1 py-4 text-base bg-transparent text-foreground outline-none placeholder:text-muted-foreground"
                 />
                 {query && (
                   <button
@@ -93,7 +94,7 @@ export default function SearchModal() {
                 )}
                 <button
                   onClick={handleClose}
-                  className="rounded-md border px-2 py-1 text-xs text-muted-foreground hover:bg-muted transition-colors"
+                  className="rounded-md border border-slate-200 dark:border-white/10 px-2 py-1 text-xs text-muted-foreground hover:bg-muted transition-colors"
                 >
                   ESC
                 </button>
@@ -102,16 +103,15 @@ export default function SearchModal() {
               {/* Results / Suggestions */}
               <div className="max-h-[60vh] overflow-y-auto scrollbar-thin p-2">
                 {debouncedQuery.length >= 2 ? (
-                  // Search Results
                   <div>
                     {isLoading ? (
                       <div className="space-y-2 p-2">
                         {[1, 2, 3].map((i) => (
                           <div key={i} className="flex items-center gap-3 rounded-xl p-3">
-                            <div className="h-12 w-12 rounded-lg bg-muted animate-pulse" />
+                            <div className="h-12 w-12 rounded-lg skeleton-shimmer" />
                             <div className="flex-1 space-y-2">
-                              <div className="h-4 w-3/4 bg-muted animate-pulse rounded" />
-                              <div className="h-3 w-1/2 bg-muted animate-pulse rounded" />
+                              <div className="h-4 w-3/4 skeleton-shimmer rounded" />
+                              <div className="h-3 w-1/2 skeleton-shimmer rounded" />
                             </div>
                           </div>
                         ))}
@@ -123,19 +123,18 @@ export default function SearchModal() {
                             key={product._id}
                             href={`/product/${product._id}`}
                             onClick={handleClose}
-                            className="flex items-center gap-3 rounded-xl p-3 hover:bg-muted transition-colors"
+                            className="flex items-center gap-3 rounded-xl p-3 hover:bg-slate-100 dark:hover:bg-white/5 transition-colors"
                           >
-                            <div className="h-12 w-12 rounded-lg bg-muted overflow-hidden shrink-0">
-                              {product.images[0] && (
-                                <img
-                                  src={product.images[0]}
-                                  alt={product.name}
-                                  className="h-full w-full object-cover"
-                                />
-                              )}
+                            <div className="h-12 w-12 rounded-xl bg-white dark:bg-[#090D16] border border-slate-200 dark:border-white/10 overflow-hidden shrink-0 p-1">
+                              <img
+                                src={product.images?.[0] || CATEGORY_IMAGE_MAP[product.category] || SAFE_FALLBACK_IMAGE}
+                                alt={product.name}
+                                onError={(e) => handleImageError(e, CATEGORY_IMAGE_MAP[product.category] || SAFE_FALLBACK_IMAGE)}
+                                className="h-full w-full object-contain"
+                              />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="text-sm font-medium truncate">{product.name}</p>
+                              <p className="text-sm font-semibold text-foreground truncate">{product.name}</p>
                               <p className="text-xs text-muted-foreground">{product.brand} · {product.volume}</p>
                             </div>
                             <PriceDisplay price={product.price} mrp={product.mrp} size="sm" />
@@ -144,7 +143,7 @@ export default function SearchModal() {
                         <Link
                           href={`/products?search=${encodeURIComponent(query)}`}
                           onClick={handleClose}
-                          className="flex items-center justify-center gap-2 rounded-xl p-3 text-sm font-medium text-primary hover:bg-primary/5 transition-colors"
+                          className="flex items-center justify-center gap-2 rounded-xl p-3 text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
                         >
                           View all results for &ldquo;{query}&rdquo;
                           <ArrowRight className="h-4 w-4" />
@@ -157,11 +156,10 @@ export default function SearchModal() {
                     )}
                   </div>
                 ) : (
-                  // Default suggestions
                   <div className="space-y-4 p-2">
                     <div>
                       <p className="flex items-center gap-2 px-2 py-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                        <TrendingUp className="h-3 w-3" />
+                        <TrendingUp className="h-3 w-3 text-emerald-500" />
                         Trending Searches
                       </p>
                       <div className="flex flex-wrap gap-2 mt-2">
@@ -169,7 +167,7 @@ export default function SearchModal() {
                           <button
                             key={term}
                             onClick={() => setQuery(term)}
-                            className="rounded-lg bg-muted px-3 py-1.5 text-sm hover:bg-primary/10 hover:text-primary transition-colors"
+                            className="rounded-xl border border-slate-200 dark:border-white/10 bg-slate-100 dark:bg-[#090D16] px-3 py-1.5 text-sm text-foreground hover:border-emerald-500/40 hover:text-emerald-600 dark:hover:text-emerald-400 transition-colors"
                           >
                             {term}
                           </button>

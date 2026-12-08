@@ -4,7 +4,8 @@ import { prisma, redis } from '../config/database';
 import { Product } from '../models/Product';
 import { Inventory } from '../models/Inventory';
 import { emitOrderUpdate } from './socket';
-import { calculateDistance, calculateDynamicDeliveryFee, calculateETA, STORE_COORDINATES, Coordinates } from '../utils/geo';
+import { calculateDistance, calculateETA, STORE_COORDINATES, Coordinates } from '../utils/geo';
+import { calculateOrderPricing, FLAT_DELIVERY_FEE } from '../utils/pricing';
 import { dispatchService } from '../services/dispatchService';
 import { auditLogger } from '../utils/audit';
 import { acquireMultipleProductLocks, releaseMultipleLocks } from '../utils/redisLock';
@@ -59,10 +60,7 @@ export const orderController = {
       }
 
       const distanceKm = calculateDistance(STORE_COORDINATES, customerCoords);
-      const feeBreakdown = calculateDynamicDeliveryFee(distanceKm, subtotal);
-      const deliveryFee = feeBreakdown.deliveryFee;
       const etaMinutes = calculateETA(distanceKm);
-      const tax = Math.round(subtotal * 0.18 * 100) / 100;
 
       let discount = 0;
       let finalCouponCode = null;
@@ -83,18 +81,29 @@ export const orderController = {
         }
       }
 
-      const totalAmount = Math.max(0, Math.round((subtotal + deliveryFee + tax - discount) * 100) / 100);
+      const pricing = calculateOrderPricing(subtotal, discount);
+      const deliveryFee = pricing.deliveryFee;
+      const tax = pricing.gstAmount;
+      const totalAmount = pricing.grandTotal;
+      const feeBreakdown = {
+        deliveryFee,
+        baseFee: FLAT_DELIVERY_FEE,
+        distanceFee: 0,
+        distanceKm,
+        isFreeDelivery: false,
+      };
 
       res.json({
         success: true,
         data: {
-          subtotal,
+          subtotal: pricing.itemSubtotal,
           distanceKm,
           estimatedDeliveryMinutes: etaMinutes,
           deliveryFee,
           deliveryFeeBreakdown: feeBreakdown,
           tax,
-          discount,
+          gstAmount: tax,
+          discount: pricing.discount,
           couponCode: finalCouponCode,
           totalAmount,
           itemCount: validatedItems.length,
@@ -250,12 +259,9 @@ export const orderController = {
         }
       }
 
-      // 5. Geospatial Distance & Dynamic Delivery Fee
+      // 5. Geospatial ETA & Shared Order Pricing (Flat ₹20 delivery + 5% GST)
       const distanceKm = calculateDistance(STORE_COORDINATES, customerCoords);
-      const feeBreakdown = calculateDynamicDeliveryFee(distanceKm, totalAmount);
-      const deliveryFee = feeBreakdown.deliveryFee;
       const etaMinutes = calculateETA(distanceKm);
-      const tax = Math.round(totalAmount * 0.18 * 100) / 100;
 
       let discount = 0;
       let finalCouponCode = null;
@@ -290,7 +296,17 @@ export const orderController = {
         }
       }
 
-      const orderTotal = Math.max(0, Math.round((totalAmount + deliveryFee + tax - discount) * 100) / 100);
+      const pricing = calculateOrderPricing(totalAmount, discount);
+      const deliveryFee = pricing.deliveryFee;
+      const tax = pricing.gstAmount;
+      const orderTotal = pricing.grandTotal;
+      const feeBreakdown = {
+        deliveryFee,
+        baseFee: FLAT_DELIVERY_FEE,
+        distanceFee: 0,
+        distanceKm,
+        isFreeDelivery: false,
+      };
       const isCod = paymentMethod?.toUpperCase() === 'COD';
 
       // 6. Create order in PostgreSQL
@@ -301,7 +317,7 @@ export const orderController = {
           totalAmount: orderTotal,
           deliveryFee,
           tax,
-          discount,
+          discount: pricing.discount,
           couponCode: finalCouponCode,
           status: isCod ? 'CONFIRMED' : 'PENDING',
           paymentStatus: isCod ? 'PAID' : 'PENDING'

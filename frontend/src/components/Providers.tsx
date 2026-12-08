@@ -4,7 +4,8 @@ import { Provider } from 'react-redux';
 import { store } from '@/store/store';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useState } from 'react';
-import { AnimatePresence } from 'framer-motion';
+import { AnimatePresence, MotionConfig } from 'framer-motion';
+import { ThemeProvider } from '@/components/ThemeProvider';
 
 export default function Providers({ children }: { children: React.ReactNode }) {
   const [queryClient] = useState(
@@ -25,12 +26,16 @@ export default function Providers({ children }: { children: React.ReactNode }) {
   );
 
   return (
-    <Provider store={store}>
-      <QueryClientProvider client={queryClient}>
-        <AnimatePresence mode="wait">
-          {children}
-        </AnimatePresence>
-      </QueryClientProvider>
-    </Provider>
+    <MotionConfig reducedMotion="user">
+      <ThemeProvider>
+        <Provider store={store}>
+          <QueryClientProvider client={queryClient}>
+            <AnimatePresence mode="wait">
+              {children}
+            </AnimatePresence>
+          </QueryClientProvider>
+        </Provider>
+      </ThemeProvider>
+    </MotionConfig>
   );
 }

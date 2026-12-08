@@ -49,7 +49,7 @@ function Drawer({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm"
             onClick={onClose}
             aria-hidden="true"
           />
@@ -59,10 +59,10 @@ function Drawer({
             initial={{ x: side === 'right' ? '100%' : '-100%' }}
             animate={{ x: 0 }}
             exit={{ x: side === 'right' ? '100%' : '-100%' }}
-            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+            transition={{ type: 'spring', damping: 28, stiffness: 320 }}
             className={cn(
-              'fixed inset-y-0 z-50 flex flex-col bg-background shadow-soft-lg',
-              side === 'right' ? 'right-0' : 'left-0',
+              'fixed inset-y-0 z-50 flex flex-col bg-white dark:bg-[#090D16] text-foreground shadow-soft-lg border-slate-200 dark:border-white/10',
+              side === 'right' ? 'right-0 border-l' : 'left-0 border-r',
               `w-full ${width}`,
               className
             )}
@@ -72,11 +72,11 @@ function Drawer({
           >
             {/* Header */}
             {title && (
-              <div className="flex items-center justify-between border-b px-6 py-4">
-                <h2 className="text-lg font-semibold">{title}</h2>
+              <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 px-6 py-4 bg-white/90 dark:bg-[#111827]/90 backdrop-blur-md">
+                <h2 className="text-lg font-bold tracking-tight text-foreground">{title}</h2>
                 <button
                   onClick={onClose}
-                  className="rounded-lg p-2 hover:bg-muted transition-colors"
+                  className="rounded-xl p-2 text-muted-foreground hover:text-foreground hover:bg-muted transition-colors"
                   aria-label="Close drawer"
                 >
                   <X className="h-5 w-5" />

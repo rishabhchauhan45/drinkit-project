@@ -2,13 +2,13 @@
 
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ChevronRight, Home, ShoppingBag, Heart, User, LogIn, Phone } from 'lucide-react';
+import { X, ChevronRight, Home, ShoppingBag, Heart, Phone, Sun, Moon } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '@/store/store';
 import { setMobileMenuOpen } from '@/store/slices/uiSlice';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
-import { useState } from 'react';
+import { useTheme } from '@/components/ThemeProvider';
 
 const categories = [
   { name: 'All Products', href: '/products' },
@@ -26,6 +26,7 @@ export default function MobileMenu() {
   const dispatch = useDispatch();
   const isOpen = useSelector((state: RootState) => state.ui.isMobileMenuOpen);
   const { isAuthenticated, user } = useSelector((state: RootState) => state.auth);
+  const { theme, toggleTheme } = useTheme();
 
   const handleClose = () => dispatch(setMobileMenuOpen(false));
 
@@ -37,7 +38,7 @@ export default function MobileMenu() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm lg:hidden"
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm lg:hidden"
             onClick={handleClose}
           />
           <motion.div
@@ -45,46 +46,55 @@ export default function MobileMenu() {
             animate={{ x: 0 }}
             exit={{ x: '-100%' }}
             transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className="fixed inset-y-0 left-0 z-50 w-full max-w-xs bg-background shadow-soft-lg lg:hidden flex flex-col"
+            className="fixed inset-y-0 left-0 z-50 w-full max-w-xs bg-white dark:bg-[#090D16] border-r border-slate-200 dark:border-white/10 shadow-soft-lg lg:hidden flex flex-col"
           >
             {/* Header */}
-            <div className="flex items-center justify-between border-b px-4 py-4">
+            <div className="flex items-center justify-between border-b border-slate-200 dark:border-white/10 px-4 py-4">
               <Link href="/" className="flex items-center gap-2" onClick={handleClose}>
-                <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary">
-                  <span className="text-sm font-bold text-white">D</span>
+                <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-cyan-500">
+                  <span className="text-sm font-black text-slate-950">D</span>
                 </div>
-                <span className="text-lg font-bold">
-                  Drink<span className="text-primary">It</span>
+                <span className="text-lg font-extrabold text-foreground">
+                  Drink<span className="text-emerald-500">It</span>
                 </span>
               </Link>
-              <button
-                onClick={handleClose}
-                className="rounded-lg p-2 hover:bg-muted transition-colors"
-                aria-label="Close menu"
-              >
-                <X className="h-5 w-5" />
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  onClick={toggleTheme}
+                  className="rounded-xl border border-slate-200 dark:border-white/10 p-2 hover:bg-muted transition-colors"
+                  aria-label="Toggle theme"
+                >
+                  {theme === 'dark' ? <Sun className="h-4 w-4 text-amber-300" /> : <Moon className="h-4 w-4" />}
+                </button>
+                <button
+                  onClick={handleClose}
+                  className="rounded-xl p-2 hover:bg-muted transition-colors"
+                  aria-label="Close menu"
+                >
+                  <X className="h-5 w-5" />
+                </button>
+              </div>
             </div>
 
             {/* User Section */}
-            <div className="border-b px-4 py-4">
+            <div className="border-b border-slate-200 dark:border-white/10 px-4 py-4">
               {isAuthenticated ? (
                 <Link href="/profile" onClick={handleClose} className="flex items-center gap-3">
                   <Avatar fallback={user?.name} size="md" />
                   <div>
-                    <p className="text-sm font-medium">{user?.name}</p>
+                    <p className="text-sm font-semibold text-foreground">{user?.name}</p>
                     <p className="text-xs text-muted-foreground">{user?.email}</p>
                   </div>
                 </Link>
               ) : (
                 <div className="flex gap-2">
                   <Link href="/login" onClick={handleClose} className="flex-1">
-                    <Button variant="outline" className="w-full" size="sm">
+                    <Button variant="outline" className="w-full rounded-xl" size="sm">
                       Login
                     </Button>
                   </Link>
                   <Link href="/register" onClick={handleClose} className="flex-1">
-                    <Button className="w-full" size="sm">
+                    <Button className="w-full rounded-xl bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-bold" size="sm">
                       Sign Up
                     </Button>
                   </Link>
@@ -98,9 +108,9 @@ export default function MobileMenu() {
                 <Link
                   href="/"
                   onClick={handleClose}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium hover:bg-muted transition-colors"
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium hover:bg-muted transition-colors"
                 >
-                  <Home className="h-4 w-4 text-muted-foreground" />
+                  <Home className="h-4 w-4 text-emerald-500" />
                   Home
                 </Link>
 
@@ -114,7 +124,7 @@ export default function MobileMenu() {
                     key={cat.name}
                     href={cat.href}
                     onClick={handleClose}
-                    className="flex items-center justify-between rounded-lg px-3 py-2.5 text-sm hover:bg-muted transition-colors"
+                    className="flex items-center justify-between rounded-xl px-3 py-2.5 text-sm hover:bg-muted transition-colors"
                   >
                     {cat.name}
                     <ChevronRight className="h-4 w-4 text-muted-foreground" />
@@ -129,29 +139,29 @@ export default function MobileMenu() {
                 <Link
                   href="/profile/orders"
                   onClick={handleClose}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-muted transition-colors"
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-muted transition-colors"
                 >
-                  <ShoppingBag className="h-4 w-4 text-muted-foreground" />
+                  <ShoppingBag className="h-4 w-4 text-cyan-500" />
                   My Orders
                 </Link>
                 <Link
                   href="/profile/wishlist"
                   onClick={handleClose}
-                  className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm hover:bg-muted transition-colors"
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm hover:bg-muted transition-colors"
                 >
-                  <Heart className="h-4 w-4 text-muted-foreground" />
+                  <Heart className="h-4 w-4 text-amber-500" />
                   Wishlist
                 </Link>
               </div>
             </div>
 
             {/* Footer */}
-            <div className="border-t px-4 py-4">
+            <div className="border-t border-slate-200 dark:border-white/10 px-4 py-4">
               <a
                 href="tel:1800-DRINKIT"
                 className="flex items-center gap-3 text-sm text-muted-foreground"
               >
-                <Phone className="h-4 w-4" />
+                <Phone className="h-4 w-4 text-emerald-500" />
                 Need help? 1800-DRINKIT
               </a>
             </div>

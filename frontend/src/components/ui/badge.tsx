@@ -11,13 +11,13 @@ function Badge({ className, variant = 'default', ...props }: BadgeProps) {
     secondary: 'bg-secondary text-secondary-foreground',
     destructive: 'bg-destructive text-destructive-foreground',
     outline: 'border border-input text-foreground bg-background',
-    success: 'bg-emerald-100 text-emerald-700 border-emerald-200',
-    warning: 'bg-amber-100 text-amber-700 border-amber-200',
+    success: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/25',
+    warning: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/25',
     accent: 'bg-accent text-accent-foreground',
-    discount: 'bg-red-500 text-white font-bold',
-    new: 'bg-emerald-500 text-white font-semibold',
-    trending: 'bg-gradient-to-r from-amber-400 to-orange-500 text-white font-semibold',
-    outOfStock: 'bg-gray-200 text-gray-600',
+    discount: 'bg-rose-500 text-white font-bold',
+    new: 'bg-emerald-500 text-slate-950 font-semibold',
+    trending: 'bg-gradient-to-r from-amber-400 to-orange-500 text-slate-950 font-semibold',
+    outOfStock: 'bg-slate-200 dark:bg-white/10 text-slate-600 dark:text-slate-300',
   };
 
   return (

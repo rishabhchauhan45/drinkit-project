@@ -11,6 +11,7 @@ const Product_1 = require("../models/Product");
 const Inventory_1 = require("../models/Inventory");
 const socket_1 = require("./socket");
 const geo_1 = require("../utils/geo");
+const pricing_1 = require("../utils/pricing");
 const dispatchService_1 = require("../services/dispatchService");
 const audit_1 = require("../utils/audit");
 const redisLock_1 = require("../utils/redisLock");
@@ -58,10 +59,7 @@ exports.orderController = {
                 customerCoords = { lat: address.lat, lng: address.lng };
             }
             const distanceKm = (0, geo_1.calculateDistance)(geo_1.STORE_COORDINATES, customerCoords);
-            const feeBreakdown = (0, geo_1.calculateDynamicDeliveryFee)(distanceKm, subtotal);
-            const deliveryFee = feeBreakdown.deliveryFee;
             const etaMinutes = (0, geo_1.calculateETA)(distanceKm);
-            const tax = Math.round(subtotal * 0.18 * 100) / 100;
             let discount = 0;
             let finalCouponCode = null;
             if (couponCode) {
@@ -82,17 +80,28 @@ exports.orderController = {
                     }
                 }
             }
-            const totalAmount = Math.max(0, Math.round((subtotal + deliveryFee + tax - discount) * 100) / 100);
+            const pricing = (0, pricing_1.calculateOrderPricing)(subtotal, discount);
+            const deliveryFee = pricing.deliveryFee;
+            const tax = pricing.gstAmount;
+            const totalAmount = pricing.grandTotal;
+            const feeBreakdown = {
+                deliveryFee,
+                baseFee: pricing_1.FLAT_DELIVERY_FEE,
+                distanceFee: 0,
+                distanceKm,
+                isFreeDelivery: false,
+            };
             res.json({
                 success: true,
                 data: {
-                    subtotal,
+                    subtotal: pricing.itemSubtotal,
                     distanceKm,
                     estimatedDeliveryMinutes: etaMinutes,
                     deliveryFee,
                     deliveryFeeBreakdown: feeBreakdown,
                     tax,
-                    discount,
+                    gstAmount: tax,
+                    discount: pricing.discount,
                     couponCode: finalCouponCode,
                     totalAmount,
                     itemCount: validatedItems.length,
@@ -228,12 +237,9 @@ exports.orderController = {
                     customerCoords = { lat: savedAddress.lat, lng: savedAddress.lng };
                 }
             }
-            // 5. Geospatial Distance & Dynamic Delivery Fee
+            // 5. Geospatial ETA & Shared Order Pricing (Flat ₹20 delivery + 5% GST)
             const distanceKm = (0, geo_1.calculateDistance)(geo_1.STORE_COORDINATES, customerCoords);
-            const feeBreakdown = (0, geo_1.calculateDynamicDeliveryFee)(distanceKm, totalAmount);
-            const deliveryFee = feeBreakdown.deliveryFee;
             const etaMinutes = (0, geo_1.calculateETA)(distanceKm);
-            const tax = Math.round(totalAmount * 0.18 * 100) / 100;
             let discount = 0;
             let finalCouponCode = null;
             // Re-validate coupon if provided
@@ -262,7 +268,17 @@ exports.orderController = {
                     }
                 }
             }
-            const orderTotal = Math.max(0, Math.round((totalAmount + deliveryFee + tax - discount) * 100) / 100);
+            const pricing = (0, pricing_1.calculateOrderPricing)(totalAmount, discount);
+            const deliveryFee = pricing.deliveryFee;
+            const tax = pricing.gstAmount;
+            const orderTotal = pricing.grandTotal;
+            const feeBreakdown = {
+                deliveryFee,
+                baseFee: pricing_1.FLAT_DELIVERY_FEE,
+                distanceFee: 0,
+                distanceKm,
+                isFreeDelivery: false,
+            };
             const isCod = paymentMethod?.toUpperCase() === 'COD';
             // 6. Create order in PostgreSQL
             const order = await database_1.prisma.order.create({
@@ -272,7 +288,7 @@ exports.orderController = {
                     totalAmount: orderTotal,
                     deliveryFee,
                     tax,
-                    discount,
+                    discount: pricing.discount,
                     couponCode: finalCouponCode,
                     status: isCod ? 'CONFIRMED' : 'PENDING',
                     paymentStatus: isCod ? 'PAID' : 'PENDING'

@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { redis } from '../config/database';
 
 export const CACHE_TTL_SECONDS = 300; // 5 minutes
+let redisWriteSupported = true;
 
 /**
  * Builds a deterministic Redis key based on request URL and query parameters.
@@ -48,9 +49,17 @@ export const cacheProducts = (ttlSeconds: number = CACHE_TTL_SECONDS) => {
     // Intercept res.json to populate the Redis cache on successful responses
     const originalJson = res.json.bind(res);
     res.json = (body: any) => {
-      if (res.statusCode >= 200 && res.statusCode < 300 && body?.success) {
+      if (redisWriteSupported && res.statusCode >= 200 && res.statusCode < 300 && body?.success) {
         redis.setex(key, ttlSeconds, JSON.stringify(body)).catch((err: any) => {
-          console.warn('[Redis Cache] Failed to write cache entry:', err);
+          const msg = err?.message || String(err);
+          if (msg.includes('NOPERM') || msg.includes('READONLY')) {
+            if (redisWriteSupported) {
+              redisWriteSupported = false;
+              console.warn('ℹ️ [Redis Cache] Redis user lacks write permission; bypassing cache writes cleanly.');
+            }
+          } else {
+            console.warn('[Redis Cache] Failed to write cache entry:', msg);
+          }
         });
       }
       return originalJson(body);

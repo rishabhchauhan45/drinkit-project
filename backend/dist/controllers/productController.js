@@ -62,22 +62,40 @@ exports.productController = {
                 sortConfig = { price: 1 };
             if (sort === 'price_desc')
                 sortConfig = { price: -1 };
+            if (sort === 'discount')
+                sortConfig = { discount: -1 };
             if (sort === 'rating')
-                sortConfig = { rating: -1 };
+                sortConfig = { 'ratings.average': -1, rating: -1 };
             if (sort === 'popular')
-                sortConfig = { reviewsCount: -1 };
-            const products = await Product_1.Product.find(filter)
-                .sort(sortConfig)
-                .skip((Number(page) - 1) * Number(limit))
-                .limit(Number(limit))
-                .populate('pairings');
-            const total = await Product_1.Product.countDocuments(filter);
+                sortConfig = { 'ratings.count': -1, reviewsCount: -1 };
+            const [products, total, categoryAgg] = await Promise.all([
+                Product_1.Product.find(filter)
+                    .sort(sortConfig)
+                    .skip((Number(page) - 1) * Number(limit))
+                    .limit(Number(limit))
+                    .populate('pairings'),
+                Product_1.Product.countDocuments(filter),
+                Product_1.Product.aggregate([
+                    { $match: { isActive: { $ne: false } } },
+                    { $group: { _id: '$category', count: { $sum: 1 } } }
+                ])
+            ]);
+            const categoryCounts = {};
+            let allCount = 0;
+            for (const row of categoryAgg) {
+                if (row?._id) {
+                    categoryCounts[row._id] = row.count;
+                    allCount += row.count;
+                }
+            }
+            categoryCounts.ALL = allCount;
             res.json({
                 success: true,
                 data: products,
                 page: Number(page),
                 limit: Number(limit),
-                total
+                total,
+                categoryCounts
             });
         }
         catch (error) {

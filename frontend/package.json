@@ -4,6 +4,7 @@
   "description": "DrinkIt Frontend Application",
   "private": true,
   "scripts": {
+    "predev": "node -e \"const fs=require('fs'),cp=require('child_process');if(fs.existsSync('../scripts/free-ports.js'))cp.execFileSync(process.execPath,['../scripts/free-ports.js','3000'],{stdio:'inherit'})\"",
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start",

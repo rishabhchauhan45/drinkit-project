@@ -3,6 +3,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.invalidateProductCache = exports.cacheProducts = exports.getProductCacheKey = exports.CACHE_TTL_SECONDS = void 0;
 const database_1 = require("../config/database");
 exports.CACHE_TTL_SECONDS = 300; // 5 minutes
+let redisWriteSupported = true;
 /**
  * Builds a deterministic Redis key based on request URL and query parameters.
  */
@@ -45,9 +46,18 @@ const cacheProducts = (ttlSeconds = exports.CACHE_TTL_SECONDS) => {
         // Intercept res.json to populate the Redis cache on successful responses
         const originalJson = res.json.bind(res);
         res.json = (body) => {
-            if (res.statusCode >= 200 && res.statusCode < 300 && body?.success) {
+            if (redisWriteSupported && res.statusCode >= 200 && res.statusCode < 300 && body?.success) {
                 database_1.redis.setex(key, ttlSeconds, JSON.stringify(body)).catch((err) => {
-                    console.warn('[Redis Cache] Failed to write cache entry:', err);
+                    const msg = err?.message || String(err);
+                    if (msg.includes('NOPERM') || msg.includes('READONLY')) {
+                        if (redisWriteSupported) {
+                            redisWriteSupported = false;
+                            console.warn('ℹ️ [Redis Cache] Redis user lacks write permission; bypassing cache writes cleanly.');
+                        }
+                    }
+                    else {
+                        console.warn('[Redis Cache] Failed to write cache entry:', msg);
+                    }
                 });
             }
             return originalJson(body);

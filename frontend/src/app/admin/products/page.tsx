@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { productService } from '@/services/product.service';
 import { adminService } from '@/services/admin.service';
+import { CATEGORY_IMAGE_MAP, SAFE_FALLBACK_IMAGE, handleImageError } from '@/lib/images';
 import type { Product, ProductCategory } from '@/types';
 import {
   useAdminToast,
@@ -43,7 +44,7 @@ const CATEGORY_STYLES: Record<string, string> = {
   SNACKS: 'bg-purple-500/10 text-purple-400 border-purple-500/30',
 };
 
-const DEFAULT_IMAGE = 'https://images.unsplash.com/photo-1527281400683-1aae777175f8?w=800&q=80';
+const DEFAULT_IMAGE = CATEGORY_IMAGE_MAP.WHISKEY || SAFE_FALLBACK_IMAGE;
 
 export default function AdminProductsPage() {
   const { showToast } = useAdminToast();
@@ -337,9 +338,7 @@ export default function AdminProductsPage() {
                               src={thumbnail}
                               alt={p.name}
                               className="w-full h-full object-cover group-hover:scale-105 transition-transform"
-                              onError={(e: any) => {
-                                e.target.src = DEFAULT_IMAGE;
-                              }}
+                              onError={(e) => handleImageError(e, SAFE_FALLBACK_IMAGE)}
                             />
                           </div>
                           <div className="min-w-0">
@@ -506,9 +505,7 @@ export default function AdminProductsPage() {
                     src={formData.imageUrl || DEFAULT_IMAGE}
                     alt="Preview"
                     className="w-full h-full object-cover"
-                    onError={(e: any) => {
-                      e.target.src = DEFAULT_IMAGE;
-                    }}
+                    onError={(e) => handleImageError(e, SAFE_FALLBACK_IMAGE)}
                   />
                 </div>
                 <div className="flex-1 min-w-0">

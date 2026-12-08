@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CheckCircle2, ChevronRight, CreditCard, MapPin, MapPinned, CircleDollarSign } from 'lucide-react';
@@ -14,6 +15,8 @@ import { useCreatePaymentOrder, useVerifyPayment } from '@/hooks/usePayments';
 import { couponService } from '@/services/coupon.service';
 import Script from 'next/script';
 import AadhaarAgeGateModal from '@/components/AadhaarAgeGateModal';
+import { handleImageError } from '@/lib/images';
+import { formatFullAddress, loadSavedAddresses } from '@/lib/addresses';
 
 const steps = ['Address', 'Payment', 'Review'];
 
@@ -28,7 +31,7 @@ interface SavedAddressItem {
 export default function CheckoutPage() {
   const router = useRouter();
   const { isAuthenticated, user, isAgeVerified } = useAuth();
-  const { items, subtotal, tax, deliveryFee, total, savings, isEmpty, clear } = useCart();
+  const { items, subtotal, tax, deliveryFee, total, savings, coupon, couponDiscount: cartCouponDiscount, setCoupon, clearCoupon, isEmpty, clear } = useCart();
   const { mutateAsync: createOrder, isPending } = useCreateOrder();
   const { mutateAsync: createPaymentOrder } = useCreatePaymentOrder();
   const { mutateAsync: verifyPayment } = useVerifyPayment();
@@ -36,27 +39,23 @@ export default function CheckoutPage() {
   const [currentStep, setCurrentStep] = useState(0);
   const [showAadhaarModal, setShowAadhaarModal] = useState(false);
 
-  // Address State
-  const savedAddresses: SavedAddressItem[] = useMemo(() => {
-    const userAny = user as any;
-    if (userAny?.addresses && Array.isArray(userAny.addresses) && userAny.addresses.length > 0) {
-      return userAny.addresses.map((a: any, idx: number) => ({
-        id: a.id || a._id || `addr-${idx}`,
-        address: (a.address || `${a.street || ''}, ${a.city || ''} - ${a.pincode || ''}`).trim(),
-        name: user?.name || 'Delivery Customer',
-        phone: user?.phone || '',
-        isDefault: Boolean(a.isDefault ?? idx === 0),
-      }));
+  // Address State (synced with /profile/addresses via localStorage + user profile)
+  const [savedAddresses, setSavedAddresses] = useState<SavedAddressItem[]>([]);
+
+  useEffect(() => {
+    const loaded = loadSavedAddresses(user as any).map((a) => ({
+      id: a.id,
+      address: formatFullAddress(a),
+      name: `${a.label} · ${a.recipientName}`,
+      phone: a.phone,
+      isDefault: a.isDefault,
+    }));
+    setSavedAddresses(loaded);
+    const defaultAddr = loaded.find((a) => a.isDefault) || loaded[0];
+    if (defaultAddr) {
+      setSelectedAddressId(defaultAddr.id);
+      setAddress(defaultAddr.address);
     }
-    return [
-      {
-        id: 'default-address',
-        address: '123, Tech Park, Cyber City, Bangalore - 560001',
-        name: user?.name || 'Demo Delivery Partner',
-        phone: user?.phone || '+91 98765 43210',
-        isDefault: true,
-      },
-    ];
   }, [user]);
 
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>('default-address');
@@ -67,16 +66,23 @@ export default function CheckoutPage() {
   const [paymentMethod, setPaymentMethod] = useState<'card' | 'upi' | 'cod'>('card');
   const [isSuccess, setIsSuccess] = useState(false);
   const [orderId, setOrderId] = useState('');
+  const [confirmedSummary, setConfirmedSummary] = useState<{
+    itemSubtotal: number;
+    deliveryFee: number;
+    gstAmount: number;
+    couponDiscount: number;
+    grandTotal: number;
+  } | null>(null);
 
-  // Coupon state
+  // Coupon state (synced with Redux cartSlice)
   const [couponInput, setCouponInput] = useState('');
-  const [appliedCoupon, setAppliedCoupon] = useState<string | null>(null);
-  const [couponDiscount, setCouponDiscount] = useState(0);
   const [couponError, setCouponError] = useState('');
   const [isApplyingCoupon, setIsApplyingCoupon] = useState(false);
 
-  // Recalculate total
-  const finalTotal = total - couponDiscount;
+  const appliedCoupon = coupon;
+  const couponDiscount = cartCouponDiscount;
+  // useCart().total already subtracts cartCouponDiscount
+  const finalTotal = Math.max(0, total);
 
   const [mounted, setMounted] = useState(false);
 
@@ -192,6 +198,13 @@ export default function CheckoutPage() {
       });
 
       if (paymentMethod === 'cod') {
+        setConfirmedSummary({
+          itemSubtotal: subtotal,
+          deliveryFee,
+          gstAmount: Math.round(tax),
+          couponDiscount,
+          grandTotal: Math.round(finalTotal),
+        });
         setOrderId(order.id);
         setIsSuccess(true);
         clear();
@@ -208,6 +221,13 @@ export default function CheckoutPage() {
           razorpay_payment_id: 'pay_mock_' + Math.random().toString(36).substring(2, 10),
           razorpay_signature: 'sig_mock_verified',
           orderId: order.id
+        });
+        setConfirmedSummary({
+          itemSubtotal: subtotal,
+          deliveryFee,
+          gstAmount: Math.round(tax),
+          couponDiscount,
+          grandTotal: Math.round(finalTotal),
         });
         setOrderId(order.id);
         setIsSuccess(true);
@@ -229,6 +249,13 @@ export default function CheckoutPage() {
               razorpay_payment_id: response.razorpay_payment_id,
               razorpay_signature: response.razorpay_signature,
               orderId: order.id
+            });
+            setConfirmedSummary({
+              itemSubtotal: subtotal,
+              deliveryFee,
+              gstAmount: Math.round(tax),
+              couponDiscount,
+              grandTotal: Math.round(finalTotal),
             });
             setOrderId(order.id);
             setIsSuccess(true);
@@ -271,14 +298,55 @@ export default function CheckoutPage() {
 
   if (isSuccess) {
     return (
-      <div className="container mx-auto px-4 py-24 text-center flex flex-col items-center">
-        <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-emerald-100">
-          <CheckCircle2 className="h-12 w-12 text-emerald-600" />
+      <div className="container mx-auto px-4 py-16 md:py-24 text-center flex flex-col items-center font-sans">
+        <div className="mb-6 flex h-24 w-24 items-center justify-center rounded-full bg-emerald-500/15 border border-emerald-500/30">
+          <CheckCircle2 className="h-12 w-12 text-emerald-500" />
         </div>
-        <h1 className="text-3xl font-bold mb-2">Order Confirmed!</h1>
-        <p className="text-muted-foreground mb-8 text-lg">
+        <h1 className="text-3xl font-extrabold mb-2 text-foreground">Order Confirmed!</h1>
+        <p className="text-muted-foreground mb-6 text-base sm:text-lg">
           Thank you for your purchase. Your order #{orderId.slice(-6).toUpperCase()} is being prepared.
         </p>
+
+        {confirmedSummary && (
+          <Card className="w-full max-w-md mb-8 text-left bg-white dark:bg-[#111827] border-slate-200 dark:border-white/10">
+            <CardContent className="p-5 space-y-2.5 text-sm">
+              <h3 className="font-bold text-foreground mb-2">Bill Summary</h3>
+              <div className="flex justify-between text-muted-foreground">
+                <span>Item Total</span>
+                <span className="font-semibold text-foreground tabular-nums">
+                  ₹{confirmedSummary.itemSubtotal.toLocaleString('en-IN')}
+                </span>
+              </div>
+              <div className="flex justify-between text-muted-foreground">
+                <span>Delivery Fee</span>
+                <span className="font-semibold text-foreground tabular-nums">
+                  ₹{confirmedSummary.deliveryFee}
+                </span>
+              </div>
+              <div className="flex justify-between text-muted-foreground">
+                <span>GST (5%)</span>
+                <span className="font-semibold text-foreground tabular-nums">
+                  ₹{confirmedSummary.gstAmount.toLocaleString('en-IN')}
+                </span>
+              </div>
+              {confirmedSummary.couponDiscount > 0 && (
+                <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
+                  <span>Coupon Discount</span>
+                  <span className="font-semibold tabular-nums">
+                    -₹{confirmedSummary.couponDiscount.toLocaleString('en-IN')}
+                  </span>
+                </div>
+              )}
+              <div className="border-t border-dashed border-slate-200 dark:border-white/10 pt-2.5 flex justify-between font-extrabold text-base text-foreground">
+                <span>Total Paid</span>
+                <span className="text-emerald-600 dark:text-emerald-400 tabular-nums">
+                  ₹{confirmedSummary.grandTotal.toLocaleString('en-IN')}
+                </span>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
         <div className="flex gap-4">
           <Button variant="outline" onClick={() => router.push('/products')}>Continue Shopping</Button>
           <Button onClick={() => router.push(`/profile/orders/${orderId}`)}>Track Order</Button>
@@ -345,10 +413,18 @@ export default function CheckoutPage() {
               >
                 <Card>
                   <CardContent className="p-6 space-y-6">
-                    <h2 className="text-xl font-semibold flex items-center gap-2">
-                      <MapPin className="h-5 w-5 text-primary" />
-                      Delivery Address
-                    </h2>
+                    <div className="flex items-center justify-between gap-2">
+                      <h2 className="text-xl font-semibold flex items-center gap-2">
+                        <MapPin className="h-5 w-5 text-primary" />
+                        Delivery Address
+                      </h2>
+                      <Link
+                        href="/profile/addresses"
+                        className="text-xs font-bold text-emerald-600 dark:text-emerald-400 hover:underline"
+                      >
+                        Manage Addresses
+                      </Link>
+                    </div>
 
                     {/* User's existing saved addresses */}
                     <div className="space-y-4">
@@ -499,7 +575,7 @@ export default function CheckoutPage() {
                       {items.map(item => (
                         <div key={item.productId} className="flex gap-4 border-b pb-4 last:border-0 last:pb-0">
                           <div className="h-16 w-16 rounded-lg bg-muted overflow-hidden shrink-0 border">
-                            <img src={item.image} alt={item.name} className="h-full w-full object-cover" />
+                            <img src={item.image} alt={item.name} onError={handleImageError} className="h-full w-full object-cover" />
                           </div>
                           <div className="flex-1">
                             <h4 className="font-medium text-sm line-clamp-1">{item.name}</h4>
@@ -551,45 +627,41 @@ export default function CheckoutPage() {
         <div className="lg:col-span-1">
           <Card className="sticky top-24 shadow-soft-md">
             <CardContent className="p-6">
-              <h3 className="font-semibold text-lg mb-6">Order Summary</h3>
+              <h3 className="font-bold text-lg mb-5">Bill Summary</h3>
 
-              <div className="space-y-4 text-sm">
+              <div className="space-y-3.5 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Items ({items.length})</span>
-                  <span className="font-medium">₹{subtotal.toLocaleString('en-IN')}</span>
+                  <span className="text-muted-foreground">Item Total ({items.length})</span>
+                  <span className="font-semibold tabular-nums">₹{subtotal.toLocaleString('en-IN')}</span>
                 </div>
                 <div className="flex justify-between">
                   <span className="text-muted-foreground">Delivery Fee</span>
-                  {deliveryFee === 0 ? (
-                    <span className="font-medium text-emerald-600">Free</span>
-                  ) : (
-                    <span className="font-medium">₹{deliveryFee}</span>
-                  )}
+                  <span className="font-semibold tabular-nums">₹{deliveryFee}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Taxes (18% GST)</span>
-                  <span className="font-medium">₹{Math.round(tax).toLocaleString('en-IN')}</span>
+                  <span className="text-muted-foreground">GST (5%)</span>
+                  <span className="font-semibold tabular-nums">₹{Math.round(tax).toLocaleString('en-IN')}</span>
                 </div>
 
                 {savings > 0 && (
-                  <div className="flex justify-between text-emerald-600">
+                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400">
                     <span>Product Discount</span>
-                    <span className="font-medium">-₹{savings.toLocaleString('en-IN')}</span>
+                    <span className="font-medium tabular-nums">-₹{savings.toLocaleString('en-IN')}</span>
                   </div>
                 )}
 
                 {couponDiscount > 0 && (
-                  <div className="flex justify-between text-emerald-600 pb-4 border-b border-dashed">
+                  <div className="flex justify-between text-emerald-600 dark:text-emerald-400 pb-4 border-b border-dashed">
                     <span>Coupon Discount ({appliedCoupon})</span>
-                    <span className="font-medium">-₹{couponDiscount.toLocaleString('en-IN')}</span>
+                    <span className="font-medium tabular-nums">-₹{couponDiscount.toLocaleString('en-IN')}</span>
                   </div>
                 )}
 
                 {!couponDiscount && <div className="border-b border-dashed pb-4" />}
 
-                <div className="flex justify-between text-base font-bold pt-2">
-                  <span>Total Amount</span>
-                  <span>₹{Math.round(finalTotal).toLocaleString('en-IN')}</span>
+                <div className="flex justify-between text-base font-extrabold pt-2">
+                  <span>Grand Total</span>
+                  <span className="tabular-nums">₹{Math.round(finalTotal).toLocaleString('en-IN')}</span>
                 </div>
               </div>
 
@@ -609,8 +681,7 @@ export default function CheckoutPage() {
                     <Button
                       variant="outline"
                       onClick={() => {
-                        setAppliedCoupon(null);
-                        setCouponDiscount(0);
+                        clearCoupon();
                         setCouponInput('');
                       }}
                     >
@@ -626,8 +697,7 @@ export default function CheckoutPage() {
                         setCouponError('');
                         try {
                           const res = await couponService.applyCoupon(couponInput, subtotal);
-                          setAppliedCoupon(res.data.couponCode);
-                          setCouponDiscount(res.data.discountAmount);
+                          setCoupon(res.data.couponCode, res.data.discountAmount);
                         } catch (error: any) {
                           setCouponError(error?.response?.data?.error || 'Invalid coupon');
                         } finally {

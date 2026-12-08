@@ -4,12 +4,16 @@ interface UIState {
   isCartDrawerOpen: boolean;
   isMobileMenuOpen: boolean;
   isSearchOpen: boolean;
+  isTrackingDrawerOpen: boolean;
+  trackingOrderId: string;
 }
 
 const initialState: UIState = {
   isCartDrawerOpen: false,
   isMobileMenuOpen: false,
   isSearchOpen: false,
+  isTrackingDrawerOpen: false,
+  trackingOrderId: 'DEMO-894210',
 };
 
 const uiSlice = createSlice({
@@ -34,10 +38,18 @@ const uiSlice = createSlice({
     toggleSearch: (state) => {
       state.isSearchOpen = !state.isSearchOpen;
     },
+    setTrackingDrawerOpen: (state, action: PayloadAction<boolean>) => {
+      state.isTrackingDrawerOpen = action.payload;
+    },
+    openTrackingForOrder: (state, action: PayloadAction<string>) => {
+      state.trackingOrderId = action.payload || 'DEMO-894210';
+      state.isTrackingDrawerOpen = true;
+    },
     closeAll: (state) => {
       state.isCartDrawerOpen = false;
       state.isMobileMenuOpen = false;
       state.isSearchOpen = false;
+      state.isTrackingDrawerOpen = false;
     },
   },
 });
@@ -49,6 +61,8 @@ export const {
   toggleMobileMenu,
   setSearchOpen,
   toggleSearch,
+  setTrackingDrawerOpen,
+  openTrackingForOrder,
   closeAll,
 } = uiSlice.actions;
 export default uiSlice.reducer;

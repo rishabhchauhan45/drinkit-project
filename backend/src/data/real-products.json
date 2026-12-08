@@ -1,299 +1,434 @@
 [
   {
-    "name": "Old Monk XXX Rum",
-    "description": "A classic Indian dark rum with a distinct vanilla flavor.",
-    "price": 400,
-    "category": "RUM",
-    "stock": 50,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Old%20Monk",
-    "brand": "Old Monk"
-  },
-  {
-    "name": "Kingfisher Premium Lager",
-    "description": "The king of good times. Crisp and refreshing Indian lager.",
-    "price": 150,
-    "category": "BEER",
-    "stock": 120,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Kingfisher",
-    "brand": "Kingfisher"
-  },
-  {
-    "name": "Absolut Vodka",
-    "description": "Rich, full-bodied and complex, yet smooth and mellow with a distinct character of grain.",
-    "price": 2000,
-    "category": "VODKA",
-    "stock": 30,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Absolut",
-    "brand": "Absolut"
-  },
-  {
-    "name": "Glenfiddich 12 Year Old",
-    "description": "Carefully matured in the finest American oak and European oak sherry casks.",
-    "price": 4500,
+    "name": "Johnnie Walker Double Black",
+    "description": "Deep smoky blended Scotch whisky matured in heavily charred oak casks.",
+    "price": 5200,
     "category": "WHISKEY",
-    "stock": 15,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Glenfiddich",
-    "brand": "Glenfiddich"
-  },
-  {
-    "name": "Bacardi Carta Blanca",
-    "description": "Classic white rum with distinctive vanilla and almond notes.",
-    "price": 1200,
-    "category": "RUM",
-    "stock": 45,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Bacardi",
-    "brand": "Bacardi"
-  },
-  {
-    "name": "Bira 91 White Ale",
-    "description": "A deliciously different wheat beer with low bitterness, a hint of spicy citrus with a soft finish.",
-    "price": 180,
-    "category": "BEER",
-    "stock": 80,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Bira%2091",
-    "brand": "Bira 91"
-  },
-  {
-    "name": "Magic Moments Vodka",
-    "description": "A triple distilled, rice grain vodka that is smooth and perfectly blends with your senses.",
-    "price": 850,
-    "category": "VODKA",
-    "stock": 60,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Radico%20Khaitan",
-    "brand": "Radico Khaitan"
+    "stock": 42,
+    "imageUrl": "https://i.pinimg.com/1200x/53/47/88/5347885b28ff558d579f12e17c12de20.jpg",
+    "brand": "Johnnie Walker"
   },
   {
     "name": "Jack Daniel's Old No. 7",
-    "description": "Mellowed drop by drop through 10-feet of sugar maple charcoal.",
-    "price": 3200,
+    "description": "Charcoal-mellowed Tennessee Whiskey with balanced caramel, vanilla, and toasted oak notes.",
+    "price": 3450,
     "category": "WHISKEY",
-    "stock": 25,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Jack%20Daniel's",
+    "stock": 50,
+    "imageUrl": "https://i.pinimg.com/736x/aa/d0/1f/aad01f5dd4293c88036f7f62b397ce56.jpg",
     "brand": "Jack Daniel's"
   },
   {
-    "name": "Sula Chenin Blanc",
-    "description": "A refreshing, light, semi-dry wine bursting with pineapple and green apple flavors.",
-    "price": 750,
-    "category": "WINE",
-    "stock": 40,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Sula%20Vineyards",
-    "brand": "Sula Vineyards"
+    "name": "Jameson Black Barrel",
+    "description": "Triple-distilled Irish whiskey finished in double-charred bourbon barrels for rich spice and vanilla.",
+    "price": 3900,
+    "category": "WHISKEY",
+    "stock": 36,
+    "imageUrl": "https://i.pinimg.com/736x/a7/d7/0b/a7d70b1698fb37a0a9a1052db1fda52e.jpg",
+    "brand": "Jameson"
   },
   {
-    "name": "Smirnoff No. 21 Vodka",
-    "description": "The world's No. 1 vodka. Exceptionally smooth with a clean palate.",
-    "price": 1400,
-    "category": "VODKA",
-    "stock": 70,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Smirnoff",
-    "brand": "Smirnoff"
+    "name": "100 Pipers Deluxe 8YO",
+    "description": "Smooth blended Scotch whisky aged 8 years with subtle smoke and honeyed malt character.",
+    "price": 1750,
+    "category": "WHISKEY",
+    "stock": 60,
+    "imageUrl": "https://i.pinimg.com/736x/b5/f2/09/b5f2095f7f38a657671e9e28226e6c84.jpg",
+    "brand": "100 Pipers"
   },
   {
-    "name": "Blenders Pride Rare Premium",
-    "description": "A blend of Indian grain spirits and imported scotch malt.",
-    "price": 1100,
+    "name": "Black & White Blended Scotch",
+    "description": "Classic crisp Scotch blend crafted from fine Speyside and Highland malts.",
+    "price": 1850,
     "category": "WHISKEY",
     "stock": 55,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Pernod%20Ricard",
-    "brand": "Pernod Ricard"
+    "imageUrl": "https://i.pinimg.com/736x/3a/62/b2/3a62b2acedd1282906bc9520ea22e264.jpg",
+    "brand": "Black & White"
   },
   {
-    "name": "Royal Challenge Premium",
-    "description": "Deeply intense, rich and complex whiskey.",
-    "price": 950,
-    "category": "WHISKEY",
-    "stock": 65,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=United%20Spirits",
-    "brand": "United Spirits"
-  },
-  {
-    "name": "Captain Morgan Original Spiced Gold",
-    "description": "Expertly blended with spice and natural flavours.",
-    "price": 1300,
-    "category": "RUM",
-    "stock": 35,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Captain%20Morgan",
-    "brand": "Captain Morgan"
-  },
-  {
-    "name": "Heineken Lager Beer",
-    "description": "Premium refreshing lager beer.",
-    "price": 200,
+    "name": "Corona Extra Mexican Lager (6-Pack)",
+    "description": "Refreshing Mexican pale lager 6-pack brewed for crisp chill enjoyment.",
+    "price": 1200,
     "category": "BEER",
-    "stock": 90,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Heineken",
-    "brand": "Heineken"
-  },
-  {
-    "name": "Jacob's Creek Classic Shiraz",
-    "description": "A medium-bodied wine with ripe cherry and plum flavors.",
-    "price": 1800,
-    "category": "WINE",
-    "stock": 20,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Jacob's%20Creek",
-    "brand": "Jacob's Creek"
+    "stock": 60,
+    "imageUrl": "https://i.pinimg.com/736x/73/a8/cd/73a8cd34287269c488d20a0a7696e411.jpg",
+    "brand": "Corona"
   },
   {
     "name": "Corona Extra Beer",
     "description": "A refreshing, easy drinking Mexican lager.",
-    "price": 250,
+    "price": 210,
     "category": "BEER",
     "stock": 85,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Corona",
+    "imageUrl": "https://i.pinimg.com/736x/c4/66/19/c466198223f7daaa7574ec321c1639d5.jpg",
     "brand": "Corona"
+  },
+  {
+    "name": "Hoegaarden Witbier (6-Pack)",
+    "description": "Authentic Belgian wheat beer with subtle coriander and orange peel.",
+    "price": 1140,
+    "category": "BEER",
+    "stock": 55,
+    "imageUrl": "https://i.pinimg.com/736x/9c/5b/22/9c5b2241c82c98d2f3c7a7027715a10d.jpg",
+    "brand": "Hoegaarden"
+  },
+  {
+    "name": "Bira 91 White Wheat Beer (6-Pack)",
+    "description": "Signature low-bitterness wheat beer 6-pack with bright citrus notes.",
+    "price": 840,
+    "category": "BEER",
+    "stock": 75,
+    "imageUrl": "https://i.pinimg.com/736x/0c/96/7d/0c967d0f823df9ccd84341bb1f3c2e0e.jpg",
+    "brand": "Bira 91"
+  },
+  {
+    "name": "Bira 91 White Ale",
+    "description": "A deliciously different wheat beer with low bitterness, a hint of spicy citrus with a soft finish.",
+    "price": 150,
+    "category": "BEER",
+    "stock": 80,
+    "imageUrl": "https://i.pinimg.com/736x/18/a7/0b/18a70b356c96354c806628d8ec86fd1a.jpg",
+    "brand": "Bira 91"
+  },
+  {
+    "name": "Bira 91 Blonde Summer Lager (6-Pack)",
+    "description": "Extra-crisp summer lager 6-pack brewed with rich two-row barley.",
+    "price": 780,
+    "category": "BEER",
+    "stock": 70,
+    "imageUrl": "https://i.pinimg.com/736x/6e/a9/cc/6ea9cc1fc577e9c53d778b26772d3974.jpg",
+    "brand": "Bira 91"
+  },
+  {
+    "name": "Kingfisher Ultra Max (6-Pack)",
+    "description": "Smooth strong beer 6-pack crafted for bold refreshment.",
+    "price": 960,
+    "category": "BEER",
+    "stock": 65,
+    "imageUrl": "https://i.pinimg.com/736x/98/29/08/98290844a715f84c8b213761ea3d25fa.jpg",
+    "brand": "Kingfisher"
+  },
+  {
+    "name": "Simba Wit Belgian Wheat (6-Pack)",
+    "description": "Craft Belgian-style wheat beer brewed in small batches with orange zest.",
+    "price": 870,
+    "category": "BEER",
+    "stock": 50,
+    "imageUrl": "https://i.pinimg.com/736x/e7/5b/c8/e75bc8dcdafe8cfe0fd56a80a63c7293.jpg",
+    "brand": "Simba"
+  },
+  {
+    "name": "Asahi Super Dry (6-Pack)",
+    "description": "Japanese rice lager famous for its clean karakuchi super dry finish.",
+    "price": 1320,
+    "category": "BEER",
+    "stock": 45,
+    "imageUrl": "https://i.pinimg.com/736x/9e/8c/12/9e8c1219b85723667438c7777f75b530.jpg",
+    "brand": "Asahi"
+  },
+  {
+    "name": "Kingfisher Premium Lager",
+    "description": "The king of good times. Crisp and refreshing Indian lager.",
+    "price": 135,
+    "category": "BEER",
+    "stock": 120,
+    "imageUrl": "https://i.pinimg.com/736x/ec/7b/99/ec7b99de880d7a49916466048274bc11.jpg",
+    "brand": "Kingfisher"
+  },
+  {
+    "name": "Bira 91 Boom Super Strong (6-Pack)",
+    "description": "Full-bodied strong beer 6-pack with smooth malty caramel balance.",
+    "price": 780,
+    "category": "BEER",
+    "stock": 60,
+    "imageUrl": "https://i.pinimg.com/736x/73/a8/cd/73a8cd34287269c488d20a0a7696e411.jpg",
+    "brand": "Bira 91"
+  },
+  {
+    "name": "Budweiser Magnum Strong (6-Pack)",
+    "description": "Rich, intense double-brewed strong lager 6-pack.",
+    "price": 990,
+    "category": "BEER",
+    "stock": 65,
+    "imageUrl": "https://i.pinimg.com/736x/c4/66/19/c466198223f7daaa7574ec321c1639d5.jpg",
+    "brand": "Budweiser"
+  },
+  {
+    "name": "Budweiser Premium Lager (6-Pack)",
+    "description": "Beechwood-aged American pale lager 6-pack with clean finish.",
+    "price": 900,
+    "category": "BEER",
+    "stock": 70,
+    "imageUrl": "https://i.pinimg.com/736x/9c/5b/22/9c5b2241c82c98d2f3c7a7027715a10d.jpg",
+    "brand": "Budweiser"
+  },
+  {
+    "name": "Heineken Silver Lager (6-Pack)",
+    "description": "Extra-refreshing cold-brewed lager 6-pack with gentle 4% ABV finish.",
+    "price": 1020,
+    "category": "BEER",
+    "stock": 75,
+    "imageUrl": "https://i.pinimg.com/736x/0c/96/7d/0c967d0f823df9ccd84341bb1f3c2e0e.jpg",
+    "brand": "Heineken"
+  },
+  {
+    "name": "Heineken Lager Beer",
+    "description": "Premium refreshing lager beer.",
+    "price": 175,
+    "category": "BEER",
+    "stock": 90,
+    "imageUrl": "https://i.pinimg.com/736x/18/a7/0b/18a70b356c96354c806628d8ec86fd1a.jpg",
+    "brand": "Heineken"
+  },
+  {
+    "name": "Carlsberg Elephant Strong (6-Pack)",
+    "description": "Strong Danish-recipe lager 6-pack with bold hop aroma.",
+    "price": 900,
+    "category": "BEER",
+    "stock": 55,
+    "imageUrl": "https://i.pinimg.com/736x/6e/a9/cc/6ea9cc1fc577e9c53d778b26772d3974.jpg",
+    "brand": "Carlsberg"
+  },
+  {
+    "name": "Tuborg Strong Beer (6-Pack)",
+    "description": "Popular strong golden lager 6-pack with smooth bitterness.",
+    "price": 840,
+    "category": "BEER",
+    "stock": 80,
+    "imageUrl": "https://i.pinimg.com/736x/98/29/08/98290844a715f84c8b213761ea3d25fa.jpg",
+    "brand": "Tuborg"
+  },
+  {
+    "name": "Stella Artois Premium Lager (6-Pack)",
+    "description": "Classic Belgian pilsner 6-pack with crisp floral Saaz hops.",
+    "price": 1260,
+    "category": "BEER",
+    "stock": 45,
+    "imageUrl": "https://i.pinimg.com/736x/e7/5b/c8/e75bc8dcdafe8cfe0fd56a80a63c7293.jpg",
+    "brand": "Stella Artois"
+  },
+  {
+    "name": "Old Monk XXX Rum",
+    "description": "A classic Indian dark rum with a distinct vanilla flavor.",
+    "price": 620,
+    "category": "RUM",
+    "stock": 50,
+    "imageUrl": "https://i.pinimg.com/736x/eb/7d/17/eb7d17e2f217ea779bf7737c49e33f6d.jpg",
+    "brand": "Old Monk"
+  },
+  {
+    "name": "Absolut Vodka",
+    "description": "Rich, full-bodied and complex, yet smooth and mellow with a distinct character of grain.",
+    "price": 2250,
+    "category": "VODKA",
+    "stock": 30,
+    "imageUrl": "https://i.pinimg.com/736x/af/3a/27/af3a278e9fecf6667f7ea637245b6b01.jpg",
+    "brand": "Absolut"
+  },
+  {
+    "name": "Bacardi Carta Blanca",
+    "description": "Classic white rum with distinctive vanilla and almond notes.",
+    "price": 1150,
+    "category": "RUM",
+    "stock": 45,
+    "imageUrl": "https://i.pinimg.com/736x/a8/20/99/a82099ac336c6ecc00d4c0829ab85f8a.jpg",
+    "brand": "Bacardi"
+  },
+  {
+    "name": "Magic Moments Vodka",
+    "description": "A triple distilled, rice grain vodka that is smooth and perfectly blends with your senses.",
+    "price": 750,
+    "category": "VODKA",
+    "stock": 60,
+    "imageUrl": "https://i.pinimg.com/736x/9a/b6/96/9ab6969cbb41e41bd95973bcbc8ccc6f.jpg",
+    "brand": "Radico Khaitan"
+  },
+  {
+    "name": "Sula Chenin Blanc",
+    "description": "A refreshing, light, semi-dry wine bursting with pineapple and green apple flavors.",
+    "price": 950,
+    "category": "WINE",
+    "stock": 40,
+    "imageUrl": "https://images.openfoodfacts.org/images/products/314/859/201/0513/front_fr.24.400.jpg",
+    "brand": "Sula Vineyards"
+  },
+  {
+    "name": "Smirnoff No. 21 Red Vodka",
+    "description": "The world's No. 1 vodka. Exceptionally smooth with a clean palate.",
+    "price": 1250,
+    "category": "VODKA",
+    "stock": 70,
+    "imageUrl": "https://i.pinimg.com/736x/b2/66/ca/b266cafa1483ba1a4a956881d03e51cf.jpg",
+    "brand": "Smirnoff"
+  },
+  {
+    "name": "Captain Morgan Original Spiced Gold",
+    "description": "Expertly blended with spice and natural flavours.",
+    "price": 1050,
+    "category": "RUM",
+    "stock": 35,
+    "imageUrl": "https://i.pinimg.com/236x/28/62/f7/2862f7b2351efefd5088f869368d3b72.jpg",
+    "brand": "Captain Morgan"
+  },
+  {
+    "name": "Jacob's Creek Classic Shiraz",
+    "description": "A medium-bodied wine with ripe cherry and plum flavors.",
+    "price": 1450,
+    "category": "WINE",
+    "stock": 20,
+    "imageUrl": "https://i.pinimg.com/736x/9d/a3/7a/9da37aa15b6c26a7da1f2cb15058fec6.jpg",
+    "brand": "Jacob's Creek"
   },
   {
     "name": "Blue Riband Premium London Dry Gin",
     "description": "A classic London dry gin, perfect for martinis and G&Ts.",
-    "price": 600,
+    "price": 750,
     "category": "GIN",
     "stock": 45,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=United%20Spirits",
+    "imageUrl": "https://i.pinimg.com/736x/c3/b7/0c/c3b70c9a8a65a90236aaf9a867d21636.jpg",
     "brand": "United Spirits"
   },
   {
     "name": "Bombay Sapphire",
     "description": "A world-famous gin in its distinctive blue bottle.",
-    "price": 2800,
+    "price": 2750,
     "category": "GIN",
     "stock": 25,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Bombay%20Sapphire",
+    "imageUrl": "https://i.pinimg.com/236x/ec/b6/9f/ecb69fa1f493486ec06889b06d90487c.jpg",
     "brand": "Bombay Sapphire"
   },
   {
     "name": "Haldiram's Aloo Bhujia",
     "description": "Crispy and spicy potato-based namkeen.",
-    "price": 50,
+    "price": 95,
     "category": "SNACKS",
     "stock": 200,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Haldiram's",
+    "imageUrl": "https://i.pinimg.com/736x/11/aa/85/11aa85d21806540685fcdb15d9f842bd.jpg",
     "brand": "Haldiram's"
   },
   {
     "name": "Lay's Magic Masala Chips",
     "description": "India's favorite spicy ridged potato chips.",
-    "price": 20,
+    "price": 50,
     "category": "SNACKS",
     "stock": 150,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Lay's",
+    "imageUrl": "https://i.pinimg.com/736x/31/0d/c2/310dc2bda7fb70e8884a01bf46baa9ec.jpg",
     "brand": "Lay's"
   },
   {
     "name": "Kurkure Masala Munch",
     "description": "Crunchy, spicy and perfectly tangy corn puffs.",
-    "price": 20,
+    "price": 40,
     "category": "SNACKS",
     "stock": 300,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Kurkure",
+    "imageUrl": "https://i.pinimg.com/736x/b5/9e/75/b59e754b64c300065b245d3426ea6759.jpg",
     "brand": "Kurkure"
   },
   {
     "name": "Doritos Nacho Cheese",
     "description": "Intensely flavored tortilla chips with a cheesy crunch.",
-    "price": 50,
+    "price": 90,
     "category": "SNACKS",
     "stock": 100,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Doritos",
+    "imageUrl": "https://i.pinimg.com/736x/73/bc/69/73bc69512465e0adf3519f62397db5f0.jpg",
     "brand": "Doritos"
   },
   {
     "name": "Roasted Salted Peanuts",
     "description": "Classic bar snack, perfectly roasted and salted.",
-    "price": 40,
+    "price": 85,
     "category": "SNACKS",
     "stock": 250,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Generic",
+    "imageUrl": "https://i.pinimg.com/736x/db/a2/d9/dba2d92f64f42e63d716dd3ac66e193b.jpg",
     "brand": "Generic"
   },
   {
     "name": "Bingo Mad Angles",
     "description": "Triangular chips with a unique tangy taste.",
-    "price": 20,
+    "price": 45,
     "category": "SNACKS",
     "stock": 120,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Bingo",
+    "imageUrl": "https://i.pinimg.com/736x/76/8f/ed/768fed018a728c8c7afda909b819503f.jpg",
     "brand": "Bingo"
   },
   {
     "name": "Cornitos Jalapeno Nachos",
     "description": "Spicy jalapeno flavored corn nachos.",
-    "price": 90,
+    "price": 95,
     "category": "SNACKS",
     "stock": 80,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Cornitos",
+    "imageUrl": "https://images.openfoodfacts.org/images/products/304/692/002/2606/front_en.102.400.jpg",
     "brand": "Cornitos"
   },
   {
     "name": "Diet Mixture",
     "description": "Light, healthy, and crispy roasted mixture.",
-    "price": 60,
+    "price": 80,
     "category": "SNACKS",
     "stock": 100,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Haldiram's",
+    "imageUrl": "https://i.pinimg.com/736x/81/cb/f1/81cbf10a4184c5a376ea37647d20c38d.jpg",
     "brand": "Haldiram's"
   },
   {
     "name": "Pringles Sour Cream & Onion",
     "description": "Crisp, flavorful potato crisps packed in a iconic tube.",
-    "price": 110,
+    "price": 125,
     "category": "SNACKS",
     "stock": 60,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Pringles",
+    "imageUrl": "https://i.pinimg.com/736x/25/a0/e9/25a0e93bb8cc015ad64ee6859bc14c91.jpg",
     "brand": "Pringles"
   },
   {
     "name": "Too Yumm! Multigrain Chips",
     "description": "Baked, not fried multigrain chips.",
-    "price": 40,
+    "price": 45,
     "category": "SNACKS",
     "stock": 150,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Too%20Yumm!",
+    "imageUrl": "https://i.pinimg.com/736x/82/bc/e1/82bce1a99b259a7a362a31cf24c1a813.jpg",
     "brand": "Too Yumm!"
   },
   {
     "name": "Bikanervala Moong Dal",
     "description": "Salty and crispy fried split green gram.",
-    "price": 50,
+    "price": 90,
     "category": "SNACKS",
     "stock": 200,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Bikanervala",
+    "imageUrl": "https://images.openfoodfacts.org/images/products/730/040/048/1595/front_fr.277.400.jpg",
     "brand": "Bikanervala"
   },
   {
     "name": "ACT II Butter Popcorn",
     "description": "Warm, buttery microwave popcorn.",
-    "price": 35,
+    "price": 60,
     "category": "SNACKS",
     "stock": 300,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=ACT%20II",
+    "imageUrl": "https://i.pinimg.com/736x/bc/6e/61/bc6e619017b96e40d34309f8e96bb891.jpg",
     "brand": "ACT II"
   },
   {
     "name": "Bikaji Bhujia Sev",
     "description": "Authentic Bikaneri spicy bhujia.",
-    "price": 55,
+    "price": 95,
     "category": "SNACKS",
     "stock": 180,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Bikaji",
+    "imageUrl": "https://i.pinimg.com/736x/ad/2e/5a/ad2e5a93f1ef3259294d472e0770409c.jpg",
     "brand": "Bikaji"
   },
   {
     "name": "Makhanas (Fox Nuts)",
     "description": "Healthy roasted and salted lotus seeds.",
-    "price": 120,
+    "price": 150,
     "category": "SNACKS",
     "stock": 90,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Healthy%20Alternatives",
+    "imageUrl": "https://i.pinimg.com/736x/db/90/4e/db904e7df1648925fb1d17a8ccd1726f.jpg",
     "brand": "Healthy Alternatives"
   },
   {
     "name": "Cheetos Cheese Puffs",
     "description": "Dangerously cheesy puffed corn snacks.",
-    "price": 30,
+    "price": 60,
     "category": "SNACKS",
     "stock": 140,
-    "imageUrl": "https://placehold.co/600x600/2a2a2a/ffffff.png?text=Cheetos",
+    "imageUrl": "https://i.pinimg.com/736x/86/ac/ce/86acce16556ab0813f76e9eef23046df.jpg",
     "brand": "Cheetos"
   }
 ]

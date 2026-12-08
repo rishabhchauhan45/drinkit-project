@@ -2,13 +2,39 @@
 
 import Link from 'next/link';
 
+import { CATEGORY_IMAGE_MAP, handleImageError } from '@/lib/images';
+
 const brands = [
-  { name: 'Johnnie Walker', image: 'https://images.unsplash.com/photo-1614316881729-195b0586e3ec?w=200&auto=format&fit=crop&q=60' },
-  { name: 'Jack Daniel\'s', image: 'https://images.unsplash.com/photo-1527281400683-1aae777175f8?w=200&auto=format&fit=crop&q=60' },
-  { name: 'Heineken', image: 'https://images.unsplash.com/photo-1616124619460-ff4ed8f4683c?w=200&auto=format&fit=crop&q=60' },
-  { name: 'Grey Goose', image: 'https://images.unsplash.com/photo-1616422285623-14fb795e1e19?w=200&auto=format&fit=crop&q=60' },
-  { name: 'Sula', image: 'https://images.unsplash.com/photo-1506377247377-2a5b3b417ebb?w=200&auto=format&fit=crop&q=60' },
-  { name: 'Bacardi', image: 'https://images.unsplash.com/photo-1615887023516-9b6ca5588260?w=200&auto=format&fit=crop&q=60' },
+  {
+    name: 'Johnnie Walker',
+    category: 'WHISKEY',
+    image: 'https://i.pinimg.com/1200x/53/47/88/5347885b28ff558d579f12e17c12de20.jpg',
+  },
+  {
+    name: "Jack Daniel's",
+    category: 'WHISKEY',
+    image: 'https://i.pinimg.com/736x/aa/d0/1f/aad01f5dd4293c88036f7f62b397ce56.jpg',
+  },
+  {
+    name: 'Heineken',
+    category: 'BEER',
+    image: 'https://images.openfoodfacts.org/images/products/611/104/500/5920/front_fr.3.400.jpg',
+  },
+  {
+    name: 'Grey Goose',
+    category: 'VODKA',
+    image: 'https://images.openfoodfacts.org/images/products/008/048/028/0017/front_en.18.400.jpg',
+  },
+  {
+    name: 'Sula',
+    category: 'WINE',
+    image: 'https://images.openfoodfacts.org/images/products/351/412/010/6384/front_fr.11.400.jpg',
+  },
+  {
+    name: 'Bacardi',
+    category: 'RUM',
+    image: 'https://images.openfoodfacts.org/images/products/339/421/596/1483/front_fr.11.400.jpg',
+  },
 ];
 
 export default function BrandsSection() {
@@ -27,11 +53,12 @@ export default function BrandsSection() {
               href={`/products?brand=${encodeURIComponent(brand.name)}`}
               className="group flex flex-col items-center justify-center p-6 rounded-2xl border bg-muted/20 hover:bg-white hover:border-primary/30 hover:shadow-soft-md transition-all duration-300"
             >
-              <div className="h-16 w-16 mb-4 rounded-full overflow-hidden bg-white shadow-sm mix-blend-multiply">
+              <div className="h-16 w-16 mb-4 rounded-full overflow-hidden bg-slate-100 dark:bg-[#090D16] border border-slate-200 dark:border-white/10 shadow-sm">
                 <img 
                   src={brand.image} 
                   alt={brand.name} 
-                  className="h-full w-full object-cover grayscale opacity-70 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300"
+                  onError={(e) => handleImageError(e, CATEGORY_IMAGE_MAP[brand.category])}
+                  className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-110"
                 />
               </div>
               <span className="text-sm font-medium text-muted-foreground group-hover:text-foreground text-center">

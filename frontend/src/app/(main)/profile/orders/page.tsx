@@ -10,6 +10,7 @@ import { useUserOrders } from '@/hooks/useOrders';
 import { EmptyState } from '@/components/ui/empty-state';
 import { PageLoader } from '@/components/ui/loading-spinner';
 import { orderService } from '@/services/order.service';
+import { handleImageError } from '@/lib/images';
 import type { OrderStatus } from '@/types';
 
 export default function OrdersPage() {
@@ -119,7 +120,7 @@ export default function OrdersPage() {
                     <div className="flex -space-x-4">
                       {order.products.slice(0, 3).map((product, idx) => (
                         <div key={idx} className="h-14 w-14 rounded-full border-2 border-background bg-white shadow-sm overflow-hidden z-10">
-                          <img src={product.image} alt={product.name} className="h-full w-full object-cover mix-blend-multiply" />
+                          <img src={product.image} alt={product.name} onError={handleImageError} className="h-full w-full object-cover mix-blend-multiply" />
                         </div>
                       ))}
                       {order.products.length > 3 && (

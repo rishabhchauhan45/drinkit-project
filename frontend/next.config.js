@@ -3,8 +3,25 @@ const nextConfig = {
   eslint: {
     ignoreDuringBuilds: true,
   },
+  webpack: (config) => {
+    config.resolve.symlinks = false;
+    config.infrastructureLogging = {
+      ...(config.infrastructureLogging || {}),
+      level: 'error',
+    };
+    config.ignoreWarnings = [
+      ...(config.ignoreWarnings || []),
+      /There are multiple modules with names that only differ in casing/i,
+    ];
+    return config;
+  },
   images: {
+    unoptimized: true,
     remotePatterns: [
+      {
+        protocol: 'https',
+        hostname: 'i.pinimg.com',
+      },
       {
         protocol: 'https',
         hostname: 'res.cloudinary.com',

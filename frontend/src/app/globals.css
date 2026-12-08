@@ -5,24 +5,24 @@
 
 @layer base {
   :root {
-    /* DrinkIt Premium Light Theme */
-    --background: 0 0% 98%;
-    --foreground: 210 11% 15%;
+    /* DrinkIt Crisp Light Theme */
+    --background: 210 40% 98%;
+    --foreground: 222 47% 11%;
 
     --card: 0 0% 100%;
-    --card-foreground: 210 11% 15%;
+    --card-foreground: 222 47% 11%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 210 11% 15%;
+    --popover-foreground: 222 47% 11%;
 
-    --primary: 174 78% 26%;
+    --primary: 160 84% 39%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 210 11% 96%;
-    --secondary-foreground: 210 11% 15%;
+    --secondary: 214 32% 94%;
+    --secondary-foreground: 222 47% 11%;
 
-    --muted: 210 11% 96%;
-    --muted-foreground: 215 14% 46%;
+    --muted: 214 32% 95%;
+    --muted-foreground: 215 16% 42%;
 
     --accent: 38 92% 50%;
     --accent-foreground: 0 0% 100%;
@@ -30,32 +30,84 @@
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --success: 142 71% 45%;
+    --success: 160 84% 39%;
     --success-foreground: 0 0% 100%;
 
     --warning: 38 92% 50%;
     --warning-foreground: 0 0% 100%;
 
-    --border: 220 13% 91%;
-    --input: 220 13% 91%;
-    --ring: 174 78% 26%;
+    --border: 214 25% 88%;
+    --input: 214 25% 88%;
+    --ring: 160 84% 39%;
 
     --radius: 1rem;
 
-    --chart-1: 174 78% 26%;
+    --chart-1: 160 84% 39%;
     --chart-2: 38 92% 50%;
-    --chart-3: 142 71% 45%;
+    --chart-3: 189 94% 43%;
     --chart-4: 0 84% 60%;
     --chart-5: 262 80% 50%;
 
     --sidebar: 0 0% 100%;
-    --sidebar-foreground: 210 11% 15%;
-    --sidebar-primary: 174 78% 26%;
+    --sidebar-foreground: 222 47% 11%;
+    --sidebar-primary: 160 84% 39%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 174 78% 96%;
-    --sidebar-accent-foreground: 174 78% 26%;
-    --sidebar-border: 220 13% 91%;
-    --sidebar-ring: 174 78% 26%;
+    --sidebar-accent: 160 84% 96%;
+    --sidebar-accent-foreground: 160 84% 32%;
+    --sidebar-border: 214 25% 88%;
+    --sidebar-ring: 160 84% 39%;
+  }
+
+  .dark {
+    /* DrinkIt Dark-First Obsidian/Slate Theme (#090D16 base, #111827 surface) */
+    --background: 222 41% 6%;
+    --foreground: 210 40% 98%;
+
+    --card: 221 39% 11%;
+    --card-foreground: 210 40% 98%;
+
+    --popover: 221 39% 11%;
+    --popover-foreground: 210 40% 98%;
+
+    --primary: 160 84% 44%;
+    --primary-foreground: 222 47% 6%;
+
+    --secondary: 217 33% 16%;
+    --secondary-foreground: 210 40% 98%;
+
+    --muted: 217 33% 15%;
+    --muted-foreground: 215 20% 65%;
+
+    --accent: 38 92% 55%;
+    --accent-foreground: 222 47% 6%;
+
+    --destructive: 0 72% 56%;
+    --destructive-foreground: 0 0% 100%;
+
+    --success: 160 84% 44%;
+    --success-foreground: 222 47% 6%;
+
+    --warning: 38 92% 55%;
+    --warning-foreground: 222 47% 6%;
+
+    --border: 217 24% 18%;
+    --input: 217 24% 20%;
+    --ring: 160 84% 44%;
+
+    --chart-1: 160 84% 44%;
+    --chart-2: 189 94% 48%;
+    --chart-3: 38 92% 55%;
+    --chart-4: 0 72% 56%;
+    --chart-5: 262 80% 62%;
+
+    --sidebar: 221 39% 11%;
+    --sidebar-foreground: 210 40% 98%;
+    --sidebar-primary: 160 84% 44%;
+    --sidebar-primary-foreground: 222 47% 6%;
+    --sidebar-accent: 217 33% 16%;
+    --sidebar-accent-foreground: 160 84% 55%;
+    --sidebar-border: 217 24% 18%;
+    --sidebar-ring: 160 84% 44%;
   }
 
   * {
@@ -63,7 +115,7 @@
   }
 
   body {
-    @apply bg-background text-foreground antialiased;
+    @apply bg-background text-foreground antialiased transition-colors duration-200;
   }
 
   html {
@@ -72,35 +124,40 @@
 }
 
 @layer utilities {
-  /* Glass Effect */
+
+  /* Glass Effects */
   .glass {
-    @apply bg-white/70 backdrop-blur-xl border border-white/20;
+    @apply bg-white/75 dark:bg-[#111827]/75 backdrop-blur-xl border border-slate-200/70 dark:border-white/10;
   }
 
   .glass-strong {
-    @apply bg-white/90 backdrop-blur-2xl border border-white/30;
+    @apply bg-white/90 dark:bg-[#090D16]/85 backdrop-blur-2xl border border-slate-200/80 dark:border-white/10;
+  }
+
+  .surface-elevated {
+    @apply bg-white dark:bg-[#111827] border border-slate-200/80 dark:border-white/10;
   }
 
   /* Soft Shadows */
   .shadow-soft-sm {
-    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.06), 0 1px 2px -1px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 2px 8px -2px rgba(0, 0, 0, 0.08), 0 1px 2px -1px rgba(0, 0, 0, 0.05);
   }
 
   .shadow-soft {
-    box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.08), 0 2px 4px -2px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 4px 16px -4px rgba(0, 0, 0, 0.12), 0 2px 4px -2px rgba(0, 0, 0, 0.06);
   }
 
   .shadow-soft-md {
-    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.1), 0 4px 8px -4px rgba(0, 0, 0, 0.04);
+    box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.16), 0 4px 8px -4px rgba(0, 0, 0, 0.08);
   }
 
   .shadow-soft-lg {
-    box-shadow: 0 16px 48px -12px rgba(0, 0, 0, 0.12), 0 8px 16px -8px rgba(0, 0, 0, 0.06);
+    box-shadow: 0 16px 48px -12px rgba(0, 0, 0, 0.24), 0 8px 16px -8px rgba(0, 0, 0, 0.12);
   }
 
   /* Gradient Utilities */
   .gradient-primary {
-    @apply bg-gradient-to-r from-primary to-teal-500;
+    @apply bg-gradient-to-r from-emerald-500 via-teal-500 to-cyan-500;
   }
 
   .gradient-accent {
@@ -108,20 +165,46 @@
   }
 
   .gradient-hero {
-    @apply bg-gradient-to-br from-teal-900 via-teal-800 to-emerald-900;
+    @apply bg-gradient-to-br from-[#090D16] via-[#0F172A] to-[#062822];
   }
 
   .gradient-subtle {
-    @apply bg-gradient-to-b from-background to-white;
+    @apply bg-gradient-to-b from-background to-card;
   }
 
   /* Text Gradient */
   .text-gradient-primary {
-    @apply bg-gradient-to-r from-primary to-teal-500 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 bg-clip-text text-transparent;
   }
 
   .text-gradient-accent {
-    @apply bg-gradient-to-r from-amber-400 to-orange-500 bg-clip-text text-transparent;
+    @apply bg-gradient-to-r from-amber-400 to-orange-400 bg-clip-text text-transparent;
+  }
+
+  /* Skeleton Shimmer */
+  .skeleton-shimmer {
+    position: relative;
+    overflow: hidden;
+    background-color: hsl(var(--muted));
+  }
+
+  .skeleton-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.08) 50%,
+        transparent 100%);
+    animation: shimmer-slide 1.5s infinite;
+  }
+
+  :root:not(.dark) .skeleton-shimmer::after {
+    background: linear-gradient(90deg,
+        transparent 0%,
+        rgba(255, 255, 255, 0.7) 50%,
+        transparent 100%);
   }
 
   /* Hover Card Effect */
@@ -169,6 +252,7 @@
     opacity: 0;
     transform: translateY(8px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -180,6 +264,7 @@
     opacity: 0;
     transform: translateY(24px);
   }
+
   to {
     opacity: 1;
     transform: translateY(0);
@@ -191,6 +276,7 @@
     opacity: 0;
     transform: translateX(100%);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -202,6 +288,7 @@
     opacity: 0;
     transform: translateX(-100%);
   }
+
   to {
     opacity: 1;
     transform: translateX(0);
@@ -213,6 +300,7 @@
     opacity: 0;
     transform: scale(0.95);
   }
+
   to {
     opacity: 1;
     transform: scale(1);
@@ -220,9 +308,12 @@
 }
 
 @keyframes pulse-soft {
-  0%, 100% {
+
+  0%,
+  100% {
     opacity: 1;
   }
+
   50% {
     opacity: 0.6;
   }
@@ -232,8 +323,15 @@
   0% {
     background-position: -200% 0;
   }
+
   100% {
     background-position: 200% 0;
+  }
+}
+
+@keyframes shimmer-slide {
+  100% {
+    transform: translateX(100%);
   }
 }
 
@@ -241,6 +339,7 @@
   from {
     transform: rotate(0deg);
   }
+
   to {
     transform: rotate(360deg);
   }

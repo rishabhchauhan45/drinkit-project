@@ -180,8 +180,11 @@ Return strict JSON with this shape:
     // 6. Cache in Redis for 24 hours (86,400 seconds)
     try {
       await redis.setex(cacheKey, 86400, JSON.stringify(recommendations));
-    } catch (err) {
-      console.warn(`[AIPairing] Redis cache write failed for ${cacheKey}:`, err);
+    } catch (err: any) {
+      const msg = err?.message || String(err);
+      if (!msg.includes('NOPERM') && !msg.includes('READONLY')) {
+        console.warn(`[AIPairing] Redis cache write failed for ${cacheKey}:`, msg);
+      }
     }
 
     return recommendations;
