@@ -32,7 +32,7 @@ export const paymentController = {
 
       const razorpay = getRazorpayInstance();
       let razorpayOrder;
-      
+
       try {
         razorpayOrder = await razorpay.orders.create({
           amount: amountInPaise,
@@ -136,7 +136,7 @@ export const paymentController = {
         });
 
         // Release temporary reservation key in Redis now that payment is confirmed
-        await redis.del(`reservation:${order.id}`).catch(() => {});
+        await redis.del(`reservation:${order.id}`).catch(() => { });
 
         emitOrderUpdate(order.id, { status: 'CONFIRMED', message: 'Payment successful, order confirmed' });
         dispatchService.autoDispatchNearestPartner(order.id).catch(console.error);
@@ -186,7 +186,7 @@ export const paymentController = {
             data: { status: 'CONFIRMED', paymentStatus: 'PAID' }
           });
           // Release reservation key
-          await redis.del(`reservation:${payment.orderId}`).catch(() => {});
+          await redis.del(`reservation:${payment.orderId}`).catch(() => { });
 
           emitOrderUpdate(payment.orderId, { status: 'CONFIRMED', message: 'Payment captured' });
           dispatchService.autoDispatchNearestPartner(payment.orderId).catch(console.error);
