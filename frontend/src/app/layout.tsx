@@ -1,7 +1,9 @@
 import './globals.css';
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { cn } from '@/lib/utils';
 import Providers from '@/components/Providers';
+import PwaRegister from '@/components/pwa/PwaRegister';
+import InstallAppBanner from '@/components/pwa/InstallAppBanner';
 
 // Provide clean fallback so builds succeed in isolated sandbox environments
 const inter = {
@@ -9,13 +11,37 @@ const inter = {
   className: '',
 };
 
+export const viewport: Viewport = {
+  themeColor: [
+    { media: '(prefers-color-scheme: dark)', color: '#070d16' },
+    { media: '(prefers-color-scheme: light)', color: '#f8fafc' },
+  ],
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+};
+
 export const metadata: Metadata = {
+  applicationName: 'DrinkIt',
+  manifest: '/manifest.webmanifest',
   title: {
     default: 'DrinkIt — Premium Alcohol & Snacks Delivery in 12 Mins',
     template: '%s | DrinkIt',
   },
   description:
     'Get premium alcohol, craft beers, wines, spirits, and snacks delivered to your doorstep in 12 minutes. Fast, reliable, and compliant delivery.',
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'black-translucent',
+    title: 'DrinkIt',
+  },
+  icons: {
+    icon: [
+      { url: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
+      { url: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
+    ],
+    apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
+  },
   keywords: [
     'alcohol delivery',
     'beer delivery',
@@ -66,7 +92,11 @@ export default function RootLayout({
         <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
       </head>
       <body className="min-h-screen bg-background text-foreground font-sans antialiased selection:bg-emerald-500/30 selection:text-emerald-200">
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <PwaRegister />
+          <InstallAppBanner />
+        </Providers>
       </body>
     </html>
   );
