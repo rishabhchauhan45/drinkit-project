@@ -3,13 +3,23 @@ var __importDefault = (this && this.__importDefault) || function (mod) {
     return (mod && mod.__esModule) ? mod : { "default": mod };
 };
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.connectDB = exports.redis = exports.prisma = void 0;
+exports.connectDB = exports.redis = exports.rlsPrisma = exports.prisma = void 0;
 const client_1 = require("@prisma/client");
 const mongoose_1 = __importDefault(require("mongoose"));
 const ioredis_1 = __importDefault(require("ioredis"));
+const rlsContext_1 = require("../db/rlsContext");
 exports.prisma = new client_1.PrismaClient({
     log: ['warn'],
 });
+// Dedicated RLS-aware Prisma client using DATABASE_RLS_URL (non-superuser role drinkit_app_user)
+// when configured, falling back to DATABASE_URL in local/dev environments.
+const rlsDatabaseUrl = (0, rlsContext_1.getRlsDatabaseUrl)();
+exports.rlsPrisma = rlsDatabaseUrl
+    ? new client_1.PrismaClient({
+        datasources: { db: { url: rlsDatabaseUrl } },
+        log: ['warn'],
+    })
+    : exports.prisma;
 const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
 const isTls = redisUrl.startsWith('rediss://') || redisUrl.includes('upstash.io');
 exports.redis = new ioredis_1.default(redisUrl, {

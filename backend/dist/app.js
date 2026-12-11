@@ -12,11 +12,16 @@ const express_rate_limit_1 = __importDefault(require("express-rate-limit"));
 const cookie_parser_1 = __importDefault(require("cookie-parser"));
 const errorHandler_1 = require("./middleware/errorHandler");
 const authRoutes_1 = __importDefault(require("./routes/authRoutes"));
+const webhookRoutes_1 = __importDefault(require("./routes/webhookRoutes"));
 const app = (0, express_1.default)();
 // Security and utility middleware
 app.use((0, helmet_1.default)());
 app.use((0, cors_1.default)({ origin: true, credentials: true }));
-app.use(express_1.default.json());
+app.use(express_1.default.json({
+    verify: (req, _res, buf) => {
+        req.rawBody = buf.toString();
+    }
+}));
 app.use(express_1.default.urlencoded({ extended: true }));
 app.use((0, cookie_parser_1.default)());
 app.use((0, compression_1.default)());
@@ -33,6 +38,7 @@ app.get('/', (req, res) => {
     res.send('DrinkIt API is running');
 });
 app.use('/api/auth', authRoutes_1.default);
+app.use('/api/webhooks', webhookRoutes_1.default);
 // app.use('/api/users', userRoutes);
 // app.use('/api/products', productRoutes);
 // Error Handling Middleware

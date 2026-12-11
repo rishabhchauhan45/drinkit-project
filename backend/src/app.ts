@@ -7,13 +7,18 @@ import rateLimit from 'express-rate-limit';
 import cookieParser from 'cookie-parser';
 import { errorHandler } from './middleware/errorHandler';
 import authRoutes from './routes/authRoutes';
+import webhookRoutes from './routes/webhookRoutes';
 
 const app = express();
 
 // Security and utility middleware
 app.use(helmet());
 app.use(cors({ origin: true, credentials: true }));
-app.use(express.json());
+app.use(express.json({
+  verify: (req: any, _res, buf) => {
+    req.rawBody = buf.toString();
+  }
+}));
 app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 app.use(compression());
@@ -33,6 +38,7 @@ app.get('/', (req, res) => {
 });
 
 app.use('/api/auth', authRoutes);
+app.use('/api/webhooks', webhookRoutes);
 // app.use('/api/users', userRoutes);
 // app.use('/api/products', productRoutes);
 

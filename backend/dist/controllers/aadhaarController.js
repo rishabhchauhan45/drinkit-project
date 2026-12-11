@@ -4,6 +4,7 @@ exports.aadhaarController = exports.verifyAadhaarOtp = exports.sendAadhaarOtp = 
 const database_1 = require("../config/database");
 const audit_1 = require("../utils/audit");
 const smsService_1 = require("../utils/smsService");
+const rlsContext_1 = require("../db/rlsContext");
 // In-memory fallback map with auto-expiration for read-only or offline Redis
 const inMemoryOtpStore = new Map();
 setInterval(() => {
@@ -177,30 +178,39 @@ const verifyAadhaarOtp = async (req, res) => {
                 message: 'Incorrect OTP. Please enter the valid 6-digit code.'
             });
         }
-        // Persist to PostgreSQL User model
-        const updatedUser = await database_1.prisma.user.update({
-            where: { id: userId },
-            data: {
-                isVerified: true,
-                age: stored.age,
-                aadhaarLast4: stored.aadhaarLast4,
-                kycMethod: 'AADHAAR_OTP',
-                verifiedAt: new Date()
-            },
-            select: {
-                id: true,
-                name: true,
-                email: true,
-                phone: true,
-                role: true,
-                age: true,
-                isVerified: true,
-                aadhaarLast4: true,
-                kycMethod: true,
-                verifiedAt: true,
-                createdAt: true,
-                updatedAt: true
-            }
+        // Persist to PostgreSQL User model inside an RLS-scoped transaction
+        const rlsCtx = req.rlsContext || (0, rlsContext_1.buildRlsContextFromUser)(req.user);
+        const updatedUser = await (0, rlsContext_1.withRlsTransaction)(database_1.prisma, rlsCtx, async (tx) => {
+            const userRow = await tx.user.update({
+                where: { id: userId },
+                data: {
+                    isVerified: true,
+                    age: stored.age,
+                    aadhaarLast4: stored.aadhaarLast4,
+                    kycMethod: 'AADHAAR_OTP',
+                    verifiedAt: new Date()
+                },
+                select: {
+                    id: true,
+                    name: true,
+                    email: true,
+                    phone: true,
+                    role: true,
+                    age: true,
+                    isVerified: true,
+                    aadhaarLast4: true,
+                    kycMethod: true,
+                    verifiedAt: true,
+                    createdAt: true,
+                    updatedAt: true
+                }
+            });
+            await tx.$executeRaw `
+        INSERT INTO age_verifications (id, user_id, status, verified_at, provider_ref)
+        SELECT gen_random_uuid()::text, ${userId}, 'verified', NOW(), ${'aadhaar_' + stored.aadhaarLast4}
+        WHERE EXISTS (SELECT 1 FROM users WHERE id = ${userId})
+      `.catch(() => { });
+            return userRow;
         });
         // Cleanup OTP
         inMemoryOtpStore.delete(redisKey);

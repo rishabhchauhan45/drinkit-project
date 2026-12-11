@@ -13,7 +13,10 @@
     "test": "jest",
     "prisma:generate": "prisma generate",
     "prisma:migrate": "prisma migrate dev",
-    "prisma:studio": "prisma studio"
+    "prisma:studio": "prisma studio",
+    "migrate:sql": "ts-node src/scripts/runMigrations.ts",
+    "verify:rls": "ts-node src/scripts/verifyRls.ts",
+    "test:security-dispatch": "jest tests/rlsAndGhl.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.24.0",
@@ -27,6 +30,7 @@
     "@types/jsonwebtoken": "^9.0.1",
     "@types/morgan": "^1.9.10",
     "@types/node": "^18.15.0",
+    "@types/pg": "^8.23.1",
     "bcryptjs": "^2.4.3",
     "compression": "^1.7.4",
     "cookie-parser": "^1.4.7",
@@ -43,6 +47,7 @@
     "nodemailer": "^10.6.0",
     "openai": "^4.0.0",
     "pdfkit": "^0.20.2",
+    "pg": "^8.23.1",
     "prom-client": "^15.1.3",
     "rate-limit-redis": "^6.0.2",
     "razorpay": "^2.9.8",

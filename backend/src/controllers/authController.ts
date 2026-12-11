@@ -2,6 +2,7 @@ import { prisma } from '../config/database';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import { z } from 'zod';
+import { buildRlsContextFromUser, withRlsTransaction } from '../db/rlsContext';
 
 const registerSchema = z.object({
   email: z.string().email('Please enter a valid email address'),
@@ -137,7 +138,10 @@ export const authController = {
   },
   async getProfile(req: any, res: any) {
     try {
-      const user = await prisma.user.findUnique({ where: { id: req.user.id }, include: { addresses: true } });
+      const rlsCtx = req.rlsContext || buildRlsContextFromUser(req.user)!;
+      const user = await withRlsTransaction(prisma, rlsCtx, (tx) =>
+        tx.user.findUnique({ where: { id: req.user.id }, include: { addresses: true } })
+      );
       res.json({ success: true, data: user });
     } catch (error: any) { res.status(400).json({ success: false, error: error.message }); }
   }

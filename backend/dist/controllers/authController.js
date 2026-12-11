@@ -8,6 +8,7 @@ const database_1 = require("../config/database");
 const bcryptjs_1 = __importDefault(require("bcryptjs"));
 const jsonwebtoken_1 = __importDefault(require("jsonwebtoken"));
 const zod_1 = require("zod");
+const rlsContext_1 = require("../db/rlsContext");
 const registerSchema = zod_1.z.object({
     email: zod_1.z.string().email('Please enter a valid email address'),
     phone: zod_1.z.string().min(10, 'Phone number must be at least 10 characters'),
@@ -138,7 +139,8 @@ exports.authController = {
     },
     async getProfile(req, res) {
         try {
-            const user = await database_1.prisma.user.findUnique({ where: { id: req.user.id }, include: { addresses: true } });
+            const rlsCtx = req.rlsContext || (0, rlsContext_1.buildRlsContextFromUser)(req.user);
+            const user = await (0, rlsContext_1.withRlsTransaction)(database_1.prisma, rlsCtx, (tx) => tx.user.findUnique({ where: { id: req.user.id }, include: { addresses: true } }));
             res.json({ success: true, data: user });
         }
         catch (error) {

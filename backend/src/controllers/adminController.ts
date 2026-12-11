@@ -5,6 +5,8 @@ import { z } from 'zod';
 import { aiSeederService } from '../services/ai-seeder.service';
 import { auditLogger } from '../utils/audit';
 import { invalidateProductCache } from '../utils/cache';
+import { buildRlsContextFromUser, withRlsTransaction } from '../db/rlsContext';
+import { ghlDispatchService } from '../services/ghlDispatchService';
 
 const stockUpdateSchema = z.object({
   stock: z.number().min(0, 'Stock cannot be negative').or(z.string().regex(/^\d+$/).transform(Number).refine(val => val >= 0, 'Stock cannot be negative'))
@@ -240,10 +242,21 @@ export const adminController = {
     try {
       const { partnerId } = req.body;
       const orderId = req.params.id;
+      const rlsCtx = req.rlsContext || buildRlsContextFromUser(req.user)!;
 
-      const order = await prisma.order.update({
-        where: { id: orderId },
-        data: { deliveryPartnerId: partnerId, status: 'OUT_FOR_DELIVERY' }
+      const order = await withRlsTransaction(prisma, rlsCtx, async (tx) => {
+        const updated = await tx.order.update({
+          where: { id: orderId },
+          data: { deliveryPartnerId: partnerId, status: 'OUT_FOR_DELIVERY' }
+        });
+
+        await tx.$executeRaw`
+          UPDATE orders
+          SET rider_id = ${partnerId}, status = 'out_for_delivery', updated_at = NOW()
+          WHERE id = ${orderId}
+        `.catch(() => {});
+
+        return updated;
       });
 
       // Write Audit Log
@@ -251,6 +264,8 @@ export const adminController = {
         orderId,
         partnerId
       });
+
+      ghlDispatchService.handleOrderDispatchEvent(order.id, 'OUT_FOR_DELIVERY').catch(console.error);
 
       res.json({ success: true, data: order });
     } catch (error: any) {

@@ -231,11 +231,10 @@ export default function HowDrinkItMoves() {
               <button
                 key={step.num}
                 onClick={() => handleSelectStep(idx)}
-                className={`relative text-left rounded-2xl border p-3.5 transition-colors ${
-                  isActive
-                    ? 'border-emerald-500/40 text-foreground'
-                    : 'border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#111827]/60 text-muted-foreground hover:text-foreground'
-                }`}
+                className={`relative text-left rounded-2xl border p-3.5 transition-colors ${isActive
+                  ? 'border-emerald-500/40 text-foreground'
+                  : 'border-slate-200 dark:border-white/10 bg-slate-50/70 dark:bg-[#111827]/60 text-muted-foreground hover:text-foreground'
+                  }`}
               >
                 {isActive && (
                   <motion.div
@@ -246,16 +245,14 @@ export default function HowDrinkItMoves() {
                 )}
                 <div className="relative z-10 flex items-center justify-between gap-2 mb-1">
                   <span
-                    className={`font-mono text-xs font-black ${
-                      isActive ? 'text-emerald-500' : 'text-muted-foreground'
-                    }`}
+                    className={`font-mono text-xs font-black ${isActive ? 'text-emerald-500' : 'text-muted-foreground'
+                      }`}
                   >
                     {step.num}
                   </span>
                   <span
-                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${
-                      badgeToneClasses[step.statusTone]
-                    }`}
+                    className={`rounded-full border px-2 py-0.5 text-[10px] font-bold ${badgeToneClasses[step.statusTone]
+                      }`}
                   >
                     {step.statusLabel}
                   </span>
@@ -283,19 +280,17 @@ export default function HowDrinkItMoves() {
                   viewport={{ once: true, amount: 'some' }}
                   transition={{ duration: 0.3, delay: idx * 0.05 }}
                   onClick={() => handleSelectStep(idx)}
-                  className={`cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all ${
-                    isActive
-                      ? 'border-emerald-500/50 bg-slate-50 dark:bg-[#111827] shadow-soft-md'
-                      : 'border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#090D16]/70 opacity-75 hover:opacity-100'
-                  }`}
+                  className={`cursor-pointer rounded-2xl border p-4 sm:p-5 transition-all ${isActive
+                    ? 'border-emerald-500/50 bg-slate-50 dark:bg-[#111827] shadow-soft-md'
+                    : 'border-slate-200/80 dark:border-white/10 bg-white dark:bg-[#090D16]/70 opacity-75 hover:opacity-100'
+                    }`}
                 >
                   <div className="flex items-start gap-4">
                     <div
-                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${
-                        isActive
-                          ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/20'
-                          : 'bg-slate-100 dark:bg-[#111827] text-muted-foreground border-slate-200 dark:border-white/10'
-                      }`}
+                      className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border transition-colors ${isActive
+                        ? 'bg-emerald-500 text-slate-950 border-emerald-400 shadow-md shadow-emerald-500/20'
+                        : 'bg-slate-100 dark:bg-[#111827] text-muted-foreground border-slate-200 dark:border-white/10'
+                        }`}
                     >
                       <Icon className="h-5 w-5" />
                     </div>
@@ -357,9 +352,8 @@ export default function HowDrinkItMoves() {
                       {activeStep.previewBadges.map((b) => (
                         <span
                           key={b.text}
-                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${
-                            badgeToneClasses[b.tone]
-                          }`}
+                          className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${badgeToneClasses[b.tone]
+                            }`}
                         >
                           {b.text}
                         </span>
@@ -390,17 +384,15 @@ export default function HowDrinkItMoves() {
                     {activeStep.previewRows.map((row) => (
                       <div
                         key={row.label}
-                        className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs ${
-                          row.active
-                            ? 'border-emerald-500/35 bg-white dark:bg-[#090D16] shadow-sm'
-                            : 'border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-[#090D16]/60'
-                        }`}
+                        className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-xs ${row.active
+                          ? 'border-emerald-500/35 bg-white dark:bg-[#090D16] shadow-sm'
+                          : 'border-slate-200/80 dark:border-white/10 bg-white/70 dark:bg-[#090D16]/60'
+                          }`}
                       >
                         <span className="flex items-center gap-2 font-semibold text-foreground">
                           <CheckCircle2
-                            className={`h-4 w-4 shrink-0 ${
-                              row.active ? 'text-emerald-500' : 'text-cyan-500'
-                            }`}
+                            className={`h-4 w-4 shrink-0 ${row.active ? 'text-emerald-500' : 'text-cyan-500'
+                              }`}
                           />
                           {row.label}
                         </span>

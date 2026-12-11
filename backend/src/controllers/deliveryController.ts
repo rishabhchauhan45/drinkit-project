@@ -1,18 +1,26 @@
 import { prisma } from '../config/database';
 import { emitOrderUpdate, getIO } from './socket';
 import { producer } from '../config/kafka';
+import { buildRlsContextFromUser, withRlsTransaction } from '../db/rlsContext';
+import { ghlDispatchService } from '../services/ghlDispatchService';
+
+function getDeliveryRlsContext(req: any) {
+  return req.rlsContext || buildRlsContextFromUser(req.user)!;
+}
 
 export const deliveryController = {
   // Fetch orders assigned to the logged-in delivery partner
   async getAssignedOrders(req: any, res: any) {
     try {
-      const orders = await prisma.order.findMany({
-        where: { deliveryPartnerId: req.user.id },
-        include: {
-          user: { select: { name: true, phone: true } },
-        },
-        orderBy: { updatedAt: 'desc' }
-      });
+      const orders = await withRlsTransaction(prisma, getDeliveryRlsContext(req), (tx) =>
+        tx.order.findMany({
+          where: { deliveryPartnerId: req.user.id },
+          include: {
+            user: { select: { name: true, phone: true } },
+          },
+          orderBy: { updatedAt: 'desc' }
+        })
+      );
       res.json({ success: true, data: orders });
     } catch (error: any) {
       res.status(500).json({ success: false, error: error.message });
@@ -24,25 +32,44 @@ export const deliveryController = {
     try {
       const { status } = req.body;
       const orderId = req.params.id;
-
-      const order = await prisma.order.findUnique({ where: { id: orderId } });
-      if (!order) return res.status(404).json({ success: false, error: 'Order not found' });
-
-      if (order.deliveryPartnerId !== req.user.id) {
-        return res.status(403).json({ success: false, error: 'Unauthorized: Order not assigned to you' });
-      }
+      const rlsCtx = getDeliveryRlsContext(req);
 
       const validStatuses = ['CONFIRMED', 'PREPARING', 'OUT_FOR_DELIVERY', 'DELIVERED'];
       if (!validStatuses.includes(status)) {
         return res.status(400).json({ success: false, error: 'Invalid status update for delivery partner' });
       }
 
-      const updatedOrder = await prisma.order.update({
-        where: { id: orderId },
-        data: { status }
+      const result = await withRlsTransaction(prisma, rlsCtx, async (tx) => {
+        const order = await tx.order.findUnique({ where: { id: orderId } });
+        if (!order) return { errorStatus: 404, error: 'Order not found' as const };
+        if (order.deliveryPartnerId !== req.user.id) {
+          return { errorStatus: 403, error: 'Unauthorized: Order not assigned to you' as const };
+        }
+
+        const updatedOrder = await tx.order.update({
+          where: { id: orderId },
+          data: { status }
+        });
+
+        await tx.$executeRaw`
+          UPDATE dispatch_assignments
+          SET
+            status = ${status.toLowerCase()},
+            delivered_at = CASE WHEN ${status === 'DELIVERED'} THEN COALESCE(delivered_at, NOW()) ELSE delivered_at END
+          WHERE order_id = ${orderId}
+        `.catch(() => {});
+
+        return { updatedOrder };
       });
 
-      emitOrderUpdate(order.id, { status, message: `Order is now ${status}` });
+      if ('error' in result) {
+        return res.status(result.errorStatus).json({ success: false, error: result.error });
+      }
+
+      const { updatedOrder } = result;
+      emitOrderUpdate(updatedOrder.id, { status, message: `Order is now ${status}` });
+      ghlDispatchService.handleOrderDispatchEvent(updatedOrder.id, status).catch(console.error);
+
       res.json({ success: true, data: updatedOrder });
     } catch (error: any) {
       res.status(500).json({ success: false, error: error.message });

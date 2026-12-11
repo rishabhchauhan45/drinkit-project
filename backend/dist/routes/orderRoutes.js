@@ -8,7 +8,7 @@ const orderController_1 = require("../controllers/orderController");
 const auth_1 = require("../middleware/auth");
 const exciseMiddleware_1 = require("../middleware/exciseMiddleware");
 const router = express_1.default.Router();
-router.post('/preview', orderController_1.orderController.previewOrder);
+router.post('/preview', auth_1.optionalVerifyToken, orderController_1.orderController.previewOrder);
 router.post('/', auth_1.verifyToken, exciseMiddleware_1.enforceExciseCompliance, orderController_1.orderController.createOrder);
 router.get('/:id/invoice', auth_1.verifyToken, orderController_1.orderController.downloadInvoice);
 router.get('/:id', auth_1.verifyToken, orderController_1.orderController.getOrderById);

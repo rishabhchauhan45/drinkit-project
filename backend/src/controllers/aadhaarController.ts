@@ -2,6 +2,7 @@ import { Request, Response } from 'express';
 import { prisma, redis } from '../config/database';
 import { auditLogger } from '../utils/audit';
 import { sendOtpSms, isTwilioConfigured } from '../utils/smsService';
+import { buildRlsContextFromUser, withRlsTransaction } from '../db/rlsContext';
 
 interface AadhaarOtpPayload {
   otp: string;
@@ -205,30 +206,41 @@ export const verifyAadhaarOtp = async (req: any, res: any) => {
       });
     }
 
-    // Persist to PostgreSQL User model
-    const updatedUser = await prisma.user.update({
-      where: { id: userId },
-      data: {
-        isVerified: true,
-        age: stored.age,
-        aadhaarLast4: stored.aadhaarLast4,
-        kycMethod: 'AADHAAR_OTP',
-        verifiedAt: new Date()
-      },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        phone: true,
-        role: true,
-        age: true,
-        isVerified: true,
-        aadhaarLast4: true,
-        kycMethod: true,
-        verifiedAt: true,
-        createdAt: true,
-        updatedAt: true
-      }
+    // Persist to PostgreSQL User model inside an RLS-scoped transaction
+    const rlsCtx = req.rlsContext || buildRlsContextFromUser(req.user)!;
+    const updatedUser = await withRlsTransaction(prisma, rlsCtx, async (tx) => {
+      const userRow = await tx.user.update({
+        where: { id: userId },
+        data: {
+          isVerified: true,
+          age: stored.age,
+          aadhaarLast4: stored.aadhaarLast4,
+          kycMethod: 'AADHAAR_OTP',
+          verifiedAt: new Date()
+        },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          phone: true,
+          role: true,
+          age: true,
+          isVerified: true,
+          aadhaarLast4: true,
+          kycMethod: true,
+          verifiedAt: true,
+          createdAt: true,
+          updatedAt: true
+        }
+      });
+
+      await tx.$executeRaw`
+        INSERT INTO age_verifications (id, user_id, status, verified_at, provider_ref)
+        SELECT gen_random_uuid()::text, ${userId}, 'verified', NOW(), ${'aadhaar_' + stored.aadhaarLast4}
+        WHERE EXISTS (SELECT 1 FROM users WHERE id = ${userId})
+      `.catch(() => {});
+
+      return userRow;
     });
 
     // Cleanup OTP

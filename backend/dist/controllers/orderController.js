@@ -18,6 +18,11 @@ const redisLock_1 = require("../utils/redisLock");
 const cache_1 = require("../utils/cache");
 const orderEvents_1 = require("../services/orderEvents");
 const notificationConsumer_1 = require("../services/notificationConsumer");
+const rlsContext_1 = require("../db/rlsContext");
+const ghlDispatchService_1 = require("../services/ghlDispatchService");
+function getOrderRlsContext(req) {
+    return req.rlsContext || (0, rlsContext_1.buildRlsContextFromUser)(req.user);
+}
 exports.orderController = {
     /**
      * Preview checkout totals: dynamic delivery fee based on distance, ETA, tax, and coupon discount.
@@ -190,7 +195,7 @@ exports.orderController = {
                 }
             }
             if (containsAlcohol) {
-                const user = await database_1.prisma.user.findUnique({ where: { id: req.user.id } });
+                const user = await (0, rlsContext_1.withRlsTransaction)(database_1.prisma, getOrderRlsContext(req), (tx) => tx.user.findUnique({ where: { id: req.user.id } }));
                 if (!user?.isVerified) {
                     await (0, redisLock_1.releaseMultipleLocks)(acquiredLocks);
                     acquiredLocks = null;
@@ -218,81 +223,88 @@ exports.orderController = {
             acquiredLocks = null;
             // Invalidate Redis product cache so stale stock numbers aren't served
             await (0, cache_1.invalidateProductCache)();
-            // 4. Resolve Customer Delivery Coordinates & Compute Distance
-            let customerCoords = {
-                lat: geo_1.STORE_COORDINATES.lat + 0.025,
-                lng: geo_1.STORE_COORDINATES.lng + 0.025
-            };
-            if (typeof lat === 'number' && typeof lng === 'number') {
-                customerCoords = { lat, lng };
-            }
-            else if (address && typeof address === 'object' && typeof address.lat === 'number' && typeof address.lng === 'number') {
-                customerCoords = { lat: address.lat, lng: address.lng };
-            }
-            else {
-                const savedAddress = await database_1.prisma.address.findFirst({
-                    where: { userId: req.user.id }
-                });
-                if (savedAddress && typeof savedAddress.lat === 'number') {
-                    customerCoords = { lat: savedAddress.lat, lng: savedAddress.lng };
+            // 4-6. Run address lookup, coupon redemption, and order creation inside an RLS-scoped transaction
+            const isCod = paymentMethod?.toUpperCase() === 'COD';
+            const rlsCtx = getOrderRlsContext(req);
+            const { order, distanceKm, etaMinutes, deliveryFee, feeBreakdown, } = await (0, rlsContext_1.withRlsTransaction)(database_1.prisma, rlsCtx, async (tx) => {
+                let customerCoords = {
+                    lat: geo_1.STORE_COORDINATES.lat + 0.025,
+                    lng: geo_1.STORE_COORDINATES.lng + 0.025
+                };
+                if (typeof lat === 'number' && typeof lng === 'number') {
+                    customerCoords = { lat, lng };
                 }
-            }
-            // 5. Geospatial ETA & Shared Order Pricing (Flat ₹20 delivery + 5% GST)
-            const distanceKm = (0, geo_1.calculateDistance)(geo_1.STORE_COORDINATES, customerCoords);
-            const etaMinutes = (0, geo_1.calculateETA)(distanceKm);
-            let discount = 0;
-            let finalCouponCode = null;
-            // Re-validate coupon if provided
-            if (couponCode) {
-                const coupon = await database_1.prisma.coupon.findUnique({ where: { code: couponCode.toUpperCase() } });
-                if (coupon && coupon.isActive && new Date() <= coupon.expiryDate && coupon.usedCount < coupon.usageLimit) {
-                    const cartTotal = totalAmount;
-                    if (!coupon.minOrderValue || cartTotal >= coupon.minOrderValue) {
-                        if (coupon.discountType === 'PERCENTAGE') {
-                            discount = (cartTotal * coupon.discountValue) / 100;
-                            if (coupon.maxDiscount && discount > coupon.maxDiscount) {
-                                discount = coupon.maxDiscount;
-                            }
-                        }
-                        else {
-                            discount = coupon.discountValue;
-                        }
-                        if (discount > cartTotal)
-                            discount = cartTotal;
-                        finalCouponCode = coupon.code;
-                        // Increment usedCount
-                        await database_1.prisma.coupon.update({
-                            where: { id: coupon.id },
-                            data: { usedCount: { increment: 1 } }
-                        });
+                else if (address && typeof address === 'object' && typeof address.lat === 'number' && typeof address.lng === 'number') {
+                    customerCoords = { lat: address.lat, lng: address.lng };
+                }
+                else {
+                    const savedAddress = await tx.address.findFirst({
+                        where: { userId: req.user.id }
+                    });
+                    if (savedAddress && typeof savedAddress.lat === 'number') {
+                        customerCoords = { lat: savedAddress.lat, lng: savedAddress.lng };
                     }
                 }
-            }
-            const pricing = (0, pricing_1.calculateOrderPricing)(totalAmount, discount);
-            const deliveryFee = pricing.deliveryFee;
-            const tax = pricing.gstAmount;
-            const orderTotal = pricing.grandTotal;
-            const feeBreakdown = {
-                deliveryFee,
-                baseFee: pricing_1.FLAT_DELIVERY_FEE,
-                distanceFee: 0,
-                distanceKm,
-                isFreeDelivery: false,
-            };
-            const isCod = paymentMethod?.toUpperCase() === 'COD';
-            // 6. Create order in PostgreSQL
-            const order = await database_1.prisma.order.create({
-                data: {
-                    userId: req.user.id,
-                    products: productDetails,
-                    totalAmount: orderTotal,
-                    deliveryFee,
-                    tax,
-                    discount: pricing.discount,
-                    couponCode: finalCouponCode,
-                    status: isCod ? 'CONFIRMED' : 'PENDING',
-                    paymentStatus: isCod ? 'PAID' : 'PENDING'
+                // Geospatial ETA & Shared Order Pricing (Flat ₹20 delivery + 5% GST)
+                const calcDistanceKm = (0, geo_1.calculateDistance)(geo_1.STORE_COORDINATES, customerCoords);
+                const calcEtaMinutes = (0, geo_1.calculateETA)(calcDistanceKm);
+                let discount = 0;
+                let finalCouponCode = null;
+                if (couponCode) {
+                    const coupon = await tx.coupon.findUnique({ where: { code: couponCode.toUpperCase() } });
+                    if (coupon && coupon.isActive && new Date() <= coupon.expiryDate && coupon.usedCount < coupon.usageLimit) {
+                        const cartTotal = totalAmount;
+                        if (!coupon.minOrderValue || cartTotal >= coupon.minOrderValue) {
+                            if (coupon.discountType === 'PERCENTAGE') {
+                                discount = (cartTotal * coupon.discountValue) / 100;
+                                if (coupon.maxDiscount && discount > coupon.maxDiscount) {
+                                    discount = coupon.maxDiscount;
+                                }
+                            }
+                            else {
+                                discount = coupon.discountValue;
+                            }
+                            if (discount > cartTotal)
+                                discount = cartTotal;
+                            finalCouponCode = coupon.code;
+                            await tx.coupon.update({
+                                where: { id: coupon.id },
+                                data: { usedCount: { increment: 1 } }
+                            });
+                        }
+                    }
                 }
+                const pricing = (0, pricing_1.calculateOrderPricing)(totalAmount, discount);
+                const calcDeliveryFee = pricing.deliveryFee;
+                const tax = pricing.gstAmount;
+                const orderTotal = pricing.grandTotal;
+                const calcFeeBreakdown = {
+                    deliveryFee: calcDeliveryFee,
+                    baseFee: pricing_1.FLAT_DELIVERY_FEE,
+                    distanceFee: 0,
+                    distanceKm: calcDistanceKm,
+                    isFreeDelivery: false,
+                };
+                const createdOrder = await tx.order.create({
+                    data: {
+                        userId: req.user.id,
+                        products: productDetails,
+                        totalAmount: orderTotal,
+                        deliveryFee: calcDeliveryFee,
+                        tax,
+                        discount: pricing.discount,
+                        couponCode: finalCouponCode,
+                        status: isCod ? 'CONFIRMED' : 'PENDING',
+                        paymentStatus: isCod ? 'PAID' : 'PENDING'
+                    }
+                });
+                return {
+                    order: createdOrder,
+                    distanceKm: calcDistanceKm,
+                    etaMinutes: calcEtaMinutes,
+                    deliveryFee: calcDeliveryFee,
+                    feeBreakdown: calcFeeBreakdown,
+                };
             });
             // 7. Temporary inventory reservation in Redis with 10-minute TTL
             if (!isCod) {
@@ -314,10 +326,11 @@ exports.orderController = {
                 distanceKm,
                 etaMinutes
             });
-            // If COD, trigger auto-dispatch & Kafka order event immediately
+            // If COD, trigger auto-dispatch, Kafka order event, and GHL WhatsApp dispatch
             if (isCod) {
                 dispatchService_1.dispatchService.autoDispatchNearestPartner(order.id).catch(console.error);
                 (0, orderEvents_1.produceOrderEvent)('ORDER_CONFIRMED', order.id).catch(console.error);
+                ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(order.id, 'CONFIRMED').catch(console.error);
             }
             res.status(201).json({
                 success: true,
@@ -344,14 +357,14 @@ exports.orderController = {
     },
     async getOrderById(req, res) {
         try {
-            const order = await database_1.prisma.order.findUnique({
+            const order = await (0, rlsContext_1.withRlsTransaction)(database_1.prisma, getOrderRlsContext(req), (tx) => tx.order.findUnique({
                 where: { id: req.params.id },
                 include: {
                     delivery: true,
                     deliveryPartner: { select: { id: true, name: true, phone: true } },
                     user: { select: { name: true, email: true, phone: true } }
                 }
-            });
+            }));
             if (!order)
                 return res.status(404).json({ success: false, error: 'Order not found' });
             if (order.userId !== req.user.id && req.user.role !== 'ADMIN' && order.deliveryPartnerId !== req.user.id) {
@@ -365,11 +378,11 @@ exports.orderController = {
     },
     async getUserOrders(req, res) {
         try {
-            const orders = await database_1.prisma.order.findMany({
+            const orders = await (0, rlsContext_1.withRlsTransaction)(database_1.prisma, getOrderRlsContext(req), (tx) => tx.order.findMany({
                 where: { userId: req.params.userId },
                 include: { delivery: true },
                 orderBy: { createdAt: 'desc' }
-            });
+            }));
             res.json({ success: true, data: orders });
         }
         catch (error) {
@@ -380,7 +393,8 @@ exports.orderController = {
         try {
             const { status } = req.body;
             const orderId = req.params.id;
-            const currentOrder = await database_1.prisma.order.findUnique({ where: { id: orderId } });
+            const rlsCtx = getOrderRlsContext(req);
+            const currentOrder = await (0, rlsContext_1.withRlsTransaction)(database_1.prisma, rlsCtx, (tx) => tx.order.findUnique({ where: { id: orderId } }));
             if (!currentOrder)
                 return res.status(404).json({ success: false, error: 'Order not found' });
             if (req.user.role === 'USER') {
@@ -402,10 +416,10 @@ exports.orderController = {
                 await database_1.redis.del(`reservation:${orderId}`);
                 await (0, cache_1.invalidateProductCache)();
             }
-            const order = await database_1.prisma.order.update({
+            const order = await (0, rlsContext_1.withRlsTransaction)(database_1.prisma, rlsCtx, (tx) => tx.order.update({
                 where: { id: orderId },
                 data: { status }
-            });
+            }));
             (0, socket_1.emitOrderUpdate)(order.id, { status, message: `Order is now ${status}` });
             if (req.user?.role === 'ADMIN' || req.user?.role === 'DELIVERY_PARTNER') {
                 audit_1.auditLogger.log(req.user.id, 'ORDER_STATUS_UPDATE', {
@@ -414,16 +428,19 @@ exports.orderController = {
                     newStatus: status
                 });
             }
-            // Lifecycle notifications & dispatch triggers
+            // Lifecycle notifications, GHL WhatsApp dispatch, & dispatch triggers
             if (status === 'CONFIRMED') {
                 dispatchService_1.dispatchService.autoDispatchNearestPartner(order.id).catch(console.error);
                 (0, orderEvents_1.produceOrderEvent)('ORDER_CONFIRMED', order.id).catch(console.error);
+                ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(order.id, 'CONFIRMED').catch(console.error);
             }
             else if (status === 'OUT_FOR_DELIVERY') {
                 (0, orderEvents_1.produceOrderEvent)('OUT_FOR_DELIVERY', order.id).catch(console.error);
+                ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(order.id, 'OUT_FOR_DELIVERY').catch(console.error);
             }
             else if (status === 'DELIVERED') {
                 (0, orderEvents_1.produceOrderEvent)('DELIVERED', order.id).catch(console.error);
+                ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(order.id, 'DELIVERED').catch(console.error);
             }
             res.json({ success: true, data: order });
         }
@@ -437,10 +454,10 @@ exports.orderController = {
     async downloadInvoice(req, res) {
         try {
             const { id } = req.params;
-            const order = await database_1.prisma.order.findUnique({
+            const order = await (0, rlsContext_1.withRlsTransaction)(database_1.prisma, getOrderRlsContext(req), (tx) => tx.order.findUnique({
                 where: { id },
                 include: { user: true }
-            });
+            }));
             if (!order) {
                 return res.status(404).json({ success: false, error: 'Order not found' });
             }

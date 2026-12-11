@@ -1,10 +1,21 @@
 import { PrismaClient } from '@prisma/client';
 import mongoose from 'mongoose';
 import Redis from 'ioredis';
+import { getRlsDatabaseUrl } from '../db/rlsContext';
 
 export const prisma = new PrismaClient({
   log: ['warn'],
 });
+
+// Dedicated RLS-aware Prisma client using DATABASE_RLS_URL (non-superuser role drinkit_app_user)
+// when configured, falling back to DATABASE_URL in local/dev environments.
+const rlsDatabaseUrl = getRlsDatabaseUrl();
+export const rlsPrisma = rlsDatabaseUrl
+  ? new PrismaClient({
+      datasources: { db: { url: rlsDatabaseUrl } },
+      log: ['warn'],
+    })
+  : prisma;
 
 const redisUrl = process.env.REDIS_URL || 'redis://localhost:6379';
 const isTls = redisUrl.startsWith('rediss://') || redisUrl.includes('upstash.io');

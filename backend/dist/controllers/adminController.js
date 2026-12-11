@@ -8,6 +8,8 @@ const zod_1 = require("zod");
 const ai_seeder_service_1 = require("../services/ai-seeder.service");
 const audit_1 = require("../utils/audit");
 const cache_1 = require("../utils/cache");
+const rlsContext_1 = require("../db/rlsContext");
+const ghlDispatchService_1 = require("../services/ghlDispatchService");
 const stockUpdateSchema = zod_1.z.object({
     stock: zod_1.z.number().min(0, 'Stock cannot be negative').or(zod_1.z.string().regex(/^\d+$/).transform(Number).refine(val => val >= 0, 'Stock cannot be negative'))
 });
@@ -227,15 +229,25 @@ exports.adminController = {
         try {
             const { partnerId } = req.body;
             const orderId = req.params.id;
-            const order = await database_1.prisma.order.update({
-                where: { id: orderId },
-                data: { deliveryPartnerId: partnerId, status: 'OUT_FOR_DELIVERY' }
+            const rlsCtx = req.rlsContext || (0, rlsContext_1.buildRlsContextFromUser)(req.user);
+            const order = await (0, rlsContext_1.withRlsTransaction)(database_1.prisma, rlsCtx, async (tx) => {
+                const updated = await tx.order.update({
+                    where: { id: orderId },
+                    data: { deliveryPartnerId: partnerId, status: 'OUT_FOR_DELIVERY' }
+                });
+                await tx.$executeRaw `
+          UPDATE orders
+          SET rider_id = ${partnerId}, status = 'out_for_delivery', updated_at = NOW()
+          WHERE id = ${orderId}
+        `.catch(() => { });
+                return updated;
             });
             // Write Audit Log
             audit_1.auditLogger.log(req.user?.id || 'ADMIN', 'ORDER_DELIVERY_ASSIGNED', {
                 orderId,
                 partnerId
             });
+            ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(order.id, 'OUT_FOR_DELIVERY').catch(console.error);
             res.json({ success: true, data: order });
         }
         catch (error) {

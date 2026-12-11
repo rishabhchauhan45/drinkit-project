@@ -24,6 +24,7 @@ const deliveryRoutes_1 = __importDefault(require("./routes/deliveryRoutes"));
 const couponRoutes_1 = __importDefault(require("./routes/couponRoutes"));
 const aiRoutes_1 = __importDefault(require("./routes/aiRoutes"));
 const paymentRoutes_1 = __importDefault(require("./routes/paymentRoutes"));
+const webhookRoutes_1 = __importDefault(require("./routes/webhookRoutes"));
 const paymentController_1 = require("./controllers/paymentController");
 const productController_1 = require("./controllers/productController");
 const errorHandler_1 = require("./middleware/errorHandler");
@@ -134,7 +135,12 @@ app.get('/api/health', async (req, res) => {
 });
 // Webhook must be parsed as raw body for signature verification
 app.post('/api/payments/webhook', express_1.default.raw({ type: 'application/json' }), paymentController_1.paymentController.webhookHandler);
-app.use(express_1.default.json({ limit: '50mb' }));
+app.use(express_1.default.json({
+    limit: '50mb',
+    verify: (req, _res, buf) => {
+        req.rawBody = buf.toString();
+    }
+}));
 app.use(express_1.default.urlencoded({ extended: true, limit: '50mb' }));
 app.use((0, cookie_parser_1.default)());
 // Apply distributed Redis rate limiting to all /api routes
@@ -150,6 +156,7 @@ app.use('/api/ai', aiRoutes_1.default);
 app.use('/api/delivery', deliveryRoutes_1.default);
 app.use('/api/coupons', couponRoutes_1.default);
 app.use('/api/track', require('./routes/trackRoutes').default);
+app.use('/api/webhooks', webhookRoutes_1.default);
 // 404 handler for unknown API routes
 app.use((req, res, next) => {
     res.status(404).json({

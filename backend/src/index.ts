@@ -18,6 +18,7 @@ import deliveryRoutes from './routes/deliveryRoutes';
 import couponRoutes from './routes/couponRoutes';
 import aiRoutes from './routes/aiRoutes';
 import paymentRoutes from './routes/paymentRoutes';
+import webhookRoutes from './routes/webhookRoutes';
 import { paymentController } from './controllers/paymentController';
 import { productController } from './controllers/productController';
 import { errorHandler } from './middleware/errorHandler';
@@ -139,7 +140,12 @@ app.get('/api/health', async (req, res) => {
 // Webhook must be parsed as raw body for signature verification
 app.post('/api/payments/webhook', express.raw({ type: 'application/json' }), paymentController.webhookHandler);
 
-app.use(express.json({ limit: '50mb' }));
+app.use(express.json({
+  limit: '50mb',
+  verify: (req: any, _res, buf) => {
+    req.rawBody = buf.toString();
+  }
+}));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 app.use(cookieParser());
 
@@ -158,6 +164,7 @@ app.use('/api/ai', aiRoutes);
 app.use('/api/delivery', deliveryRoutes);
 app.use('/api/coupons', couponRoutes);
 app.use('/api/track', require('./routes/trackRoutes').default);
+app.use('/api/webhooks', webhookRoutes);
 
 // 404 handler for unknown API routes
 app.use((req, res, next) => {
