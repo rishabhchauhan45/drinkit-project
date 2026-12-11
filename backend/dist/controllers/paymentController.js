@@ -11,6 +11,7 @@ const socket_1 = require("./socket");
 const dispatchService_1 = require("../services/dispatchService");
 const orderEvents_1 = require("../services/orderEvents");
 const ghlDispatchService_1 = require("../services/ghlDispatchService");
+const emailNotificationService_1 = require("../services/emailNotificationService");
 const getRazorpayInstance = () => {
     return new razorpay_1.default({
         key_id: process.env.RAZORPAY_KEY_ID || '',
@@ -132,6 +133,7 @@ exports.paymentController = {
                 // Produce Kafka event for GST invoice generation & customer notifications
                 (0, orderEvents_1.produceOrderEvent)('ORDER_CONFIRMED', order.id).catch(console.error);
                 ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(order.id, 'CONFIRMED').catch(console.error);
+                (0, emailNotificationService_1.sendOrderStatusEmail)(order.id, 'CONFIRMED').catch(console.error);
                 return res.status(200).json({ success: true, message: 'Payment verified successfully' });
             }
             else {
@@ -177,6 +179,7 @@ exports.paymentController = {
                     // Produce Kafka event
                     (0, orderEvents_1.produceOrderEvent)('ORDER_CONFIRMED', payment.orderId).catch(console.error);
                     ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(payment.orderId, 'CONFIRMED').catch(console.error);
+                    (0, emailNotificationService_1.sendOrderStatusEmail)(payment.orderId, 'CONFIRMED').catch(console.error);
                 }
             }
             else if (event === 'payment.failed') {

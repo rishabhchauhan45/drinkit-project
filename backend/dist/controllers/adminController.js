@@ -10,6 +10,7 @@ const audit_1 = require("../utils/audit");
 const cache_1 = require("../utils/cache");
 const rlsContext_1 = require("../db/rlsContext");
 const ghlDispatchService_1 = require("../services/ghlDispatchService");
+const emailNotificationService_1 = require("../services/emailNotificationService");
 const stockUpdateSchema = zod_1.z.object({
     stock: zod_1.z.number().min(0, 'Stock cannot be negative').or(zod_1.z.string().regex(/^\d+$/).transform(Number).refine(val => val >= 0, 'Stock cannot be negative'))
 });
@@ -248,6 +249,7 @@ exports.adminController = {
                 partnerId
             });
             ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(order.id, 'OUT_FOR_DELIVERY').catch(console.error);
+            (0, emailNotificationService_1.sendOrderStatusEmail)(order.id, 'OUT_FOR_DELIVERY').catch(console.error);
             res.json({ success: true, data: order });
         }
         catch (error) {

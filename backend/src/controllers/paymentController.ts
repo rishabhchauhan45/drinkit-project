@@ -8,6 +8,7 @@ import { emitOrderUpdate } from './socket';
 import { dispatchService } from '../services/dispatchService';
 import { produceOrderEvent } from '../services/orderEvents';
 import { ghlDispatchService } from '../services/ghlDispatchService';
+import { sendOrderStatusEmail } from '../services/emailNotificationService';
 
 const getRazorpayInstance = () => {
   return new Razorpay({
@@ -145,6 +146,7 @@ export const paymentController = {
         // Produce Kafka event for GST invoice generation & customer notifications
         produceOrderEvent('ORDER_CONFIRMED', order.id).catch(console.error);
         ghlDispatchService.handleOrderDispatchEvent(order.id, 'CONFIRMED').catch(console.error);
+        sendOrderStatusEmail(order.id, 'CONFIRMED').catch(console.error);
 
         return res.status(200).json({ success: true, message: 'Payment verified successfully' });
       } else {
@@ -196,6 +198,7 @@ export const paymentController = {
           // Produce Kafka event
           produceOrderEvent('ORDER_CONFIRMED', payment.orderId).catch(console.error);
           ghlDispatchService.handleOrderDispatchEvent(payment.orderId, 'CONFIRMED').catch(console.error);
+          sendOrderStatusEmail(payment.orderId, 'CONFIRMED').catch(console.error);
         }
       } else if (event === 'payment.failed') {
         const rzpOrderId = paymentEntity.order_id;

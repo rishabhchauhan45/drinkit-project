@@ -219,7 +219,7 @@ export const ghlDispatchService = {
         ${`whatsapp.${normalizedStatus.toLowerCase()}`},
         ${JSON.stringify(eventPayload)}::jsonb
       )
-      ON CONFLICT (idempotency_key) DO NOTHING
+      ON CONFLICT (provider, idempotency_key) DO NOTHING
       RETURNING id
     `;
 

@@ -3,6 +3,7 @@ import { emitOrderUpdate, getIO } from './socket';
 import { producer } from '../config/kafka';
 import { buildRlsContextFromUser, withRlsTransaction } from '../db/rlsContext';
 import { ghlDispatchService } from '../services/ghlDispatchService';
+import { sendOrderStatusEmail } from '../services/emailNotificationService';
 
 function getDeliveryRlsContext(req: any) {
   return req.rlsContext || buildRlsContextFromUser(req.user)!;
@@ -69,6 +70,7 @@ export const deliveryController = {
       const { updatedOrder } = result;
       emitOrderUpdate(updatedOrder.id, { status, message: `Order is now ${status}` });
       ghlDispatchService.handleOrderDispatchEvent(updatedOrder.id, status).catch(console.error);
+      sendOrderStatusEmail(updatedOrder.id, status).catch(console.error);
 
       res.json({ success: true, data: updatedOrder });
     } catch (error: any) {

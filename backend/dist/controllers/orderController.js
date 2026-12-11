@@ -20,6 +20,7 @@ const orderEvents_1 = require("../services/orderEvents");
 const notificationConsumer_1 = require("../services/notificationConsumer");
 const rlsContext_1 = require("../db/rlsContext");
 const ghlDispatchService_1 = require("../services/ghlDispatchService");
+const emailNotificationService_1 = require("../services/emailNotificationService");
 function getOrderRlsContext(req) {
     return req.rlsContext || (0, rlsContext_1.buildRlsContextFromUser)(req.user);
 }
@@ -326,11 +327,12 @@ exports.orderController = {
                 distanceKm,
                 etaMinutes
             });
-            // If COD, trigger auto-dispatch, Kafka order event, and GHL WhatsApp dispatch
+            // If COD, trigger auto-dispatch, Kafka order event, GHL WhatsApp, and email notification
             if (isCod) {
                 dispatchService_1.dispatchService.autoDispatchNearestPartner(order.id).catch(console.error);
                 (0, orderEvents_1.produceOrderEvent)('ORDER_CONFIRMED', order.id).catch(console.error);
                 ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(order.id, 'CONFIRMED').catch(console.error);
+                (0, emailNotificationService_1.sendOrderStatusEmail)(order.id, 'CONFIRMED').catch(console.error);
             }
             res.status(201).json({
                 success: true,
@@ -428,19 +430,22 @@ exports.orderController = {
                     newStatus: status
                 });
             }
-            // Lifecycle notifications, GHL WhatsApp dispatch, & dispatch triggers
+            // Lifecycle notifications, GHL WhatsApp dispatch, email alerts, & dispatch triggers
             if (status === 'CONFIRMED') {
                 dispatchService_1.dispatchService.autoDispatchNearestPartner(order.id).catch(console.error);
                 (0, orderEvents_1.produceOrderEvent)('ORDER_CONFIRMED', order.id).catch(console.error);
                 ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(order.id, 'CONFIRMED').catch(console.error);
+                (0, emailNotificationService_1.sendOrderStatusEmail)(order.id, 'CONFIRMED').catch(console.error);
             }
             else if (status === 'OUT_FOR_DELIVERY') {
                 (0, orderEvents_1.produceOrderEvent)('OUT_FOR_DELIVERY', order.id).catch(console.error);
                 ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(order.id, 'OUT_FOR_DELIVERY').catch(console.error);
+                (0, emailNotificationService_1.sendOrderStatusEmail)(order.id, 'OUT_FOR_DELIVERY').catch(console.error);
             }
             else if (status === 'DELIVERED') {
                 (0, orderEvents_1.produceOrderEvent)('DELIVERED', order.id).catch(console.error);
                 ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(order.id, 'DELIVERED').catch(console.error);
+                (0, emailNotificationService_1.sendOrderStatusEmail)(order.id, 'DELIVERED').catch(console.error);
             }
             res.json({ success: true, data: order });
         }

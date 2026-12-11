@@ -7,6 +7,7 @@ import { auditLogger } from '../utils/audit';
 import { invalidateProductCache } from '../utils/cache';
 import { buildRlsContextFromUser, withRlsTransaction } from '../db/rlsContext';
 import { ghlDispatchService } from '../services/ghlDispatchService';
+import { sendOrderStatusEmail } from '../services/emailNotificationService';
 
 const stockUpdateSchema = z.object({
   stock: z.number().min(0, 'Stock cannot be negative').or(z.string().regex(/^\d+$/).transform(Number).refine(val => val >= 0, 'Stock cannot be negative'))
@@ -266,6 +267,7 @@ export const adminController = {
       });
 
       ghlDispatchService.handleOrderDispatchEvent(order.id, 'OUT_FOR_DELIVERY').catch(console.error);
+      sendOrderStatusEmail(order.id, 'OUT_FOR_DELIVERY').catch(console.error);
 
       res.json({ success: true, data: order });
     } catch (error: any) {

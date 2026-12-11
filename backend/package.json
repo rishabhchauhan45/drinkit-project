@@ -16,7 +16,8 @@
     "prisma:studio": "prisma studio",
     "migrate:sql": "ts-node src/scripts/runMigrations.ts",
     "verify:rls": "ts-node src/scripts/verifyRls.ts",
-    "test:security-dispatch": "jest tests/rlsAndGhl.test.ts"
+    "test:security-dispatch": "ts-node src/scripts/testRlsAndGhl.ts",
+    "test:security-dispatch:jest": "jest tests/rlsAndGhl.test.ts"
   },
   "dependencies": {
     "@google/genai": "^2.24.0",

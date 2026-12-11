@@ -6,6 +6,7 @@ const socket_1 = require("./socket");
 const kafka_1 = require("../config/kafka");
 const rlsContext_1 = require("../db/rlsContext");
 const ghlDispatchService_1 = require("../services/ghlDispatchService");
+const emailNotificationService_1 = require("../services/emailNotificationService");
 function getDeliveryRlsContext(req) {
     return req.rlsContext || (0, rlsContext_1.buildRlsContextFromUser)(req.user);
 }
@@ -62,6 +63,7 @@ exports.deliveryController = {
             const { updatedOrder } = result;
             (0, socket_1.emitOrderUpdate)(updatedOrder.id, { status, message: `Order is now ${status}` });
             ghlDispatchService_1.ghlDispatchService.handleOrderDispatchEvent(updatedOrder.id, status).catch(console.error);
+            (0, emailNotificationService_1.sendOrderStatusEmail)(updatedOrder.id, status).catch(console.error);
             res.json({ success: true, data: updatedOrder });
         }
         catch (error) {

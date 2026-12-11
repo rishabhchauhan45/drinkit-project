@@ -1,39 +1,12 @@
 import fs from 'fs';
 import path from 'path';
 import PDFDocument from 'pdfkit';
-import nodemailer from 'nodemailer';
 import { kafka } from '../config/kafka';
 import { prisma } from '../config/database';
 import { OrderEventPayload } from './orderEvents';
+import { sendOrderStatusEmail } from './emailNotificationService';
 
 const notificationKafkaConsumer = kafka.consumer({ groupId: 'notification-group' });
-
-/**
- * Creates email transporter based on environment or Ethereal test settings.
- */
-const getMailTransporter = () => {
-  if (process.env.SMTP_HOST && process.env.SMTP_USER) {
-    return nodemailer.createTransport({
-      host: process.env.SMTP_HOST,
-      port: Number(process.env.SMTP_PORT) || 587,
-      secure: process.env.SMTP_SECURE === 'true',
-      auth: {
-        user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS || ''
-      }
-    });
-  }
-
-  // Graceful test transport fallback
-  return nodemailer.createTransport({
-    host: 'smtp.ethereal.email',
-    port: 587,
-    auth: {
-      user: 'ethereal.demo@ethereal.email',
-      pass: 'ethereal.secret'
-    }
-  });
-};
 
 /**
  * Generates a GST-compliant PDF invoice with DrinkIt branding, item breakdown, and excise compliance.
@@ -278,50 +251,10 @@ export const generatePdfInvoice = async (orderId: string): Promise<string> => {
 };
 
 /**
- * Sends transactional email with attached PDF invoice via Nodemailer.
+ * Sends transactional email with attached PDF invoice via EmailNotificationService.
  */
 export const sendEmailInvoice = async (orderId: string, pdfPath: string) => {
-  try {
-    const order = await prisma.order.findUnique({
-      where: { id: orderId },
-      include: { user: true }
-    });
-
-    if (!order || !order.user?.email) return;
-
-    const transporter = getMailTransporter();
-    const mailOptions = {
-      from: process.env.EMAIL_FROM || '"DrinkIt Orders" <orders@drinkit.com>',
-      to: order.user.email,
-      subject: `DrinkIt Order Confirmed #${order.id.slice(-6).toUpperCase()} - Tax Invoice Attached`,
-      text: `Hello ${order.user.name},\n\nThank you for ordering with DrinkIt! Your order #${order.id.slice(-6).toUpperCase()} has been confirmed. Attached is your official GST tax invoice.\n\nTotal Paid: ₹${order.totalAmount}\n\nCheers,\nTeam DrinkIt`,
-      html: `
-        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e5e7eb; border-radius: 8px;">
-          <h2 style="color: #10B981; margin-bottom: 8px;">Order Confirmed! 🥂</h2>
-          <p>Hi <strong>${order.user.name}</strong>,</p>
-          <p>Thank you for choosing DrinkIt! We have received your payment and our fulfillment team is preparing your package for express dispatch.</p>
-          <div style="background-color: #f9fafb; padding: 15px; border-radius: 6px; margin: 15px 0;">
-            <p style="margin: 4px 0;"><strong>Order ID:</strong> #${order.id.slice(-6).toUpperCase()}</p>
-            <p style="margin: 4px 0;"><strong>Total Paid:</strong> ₹${order.totalAmount.toFixed(2)}</p>
-            <p style="margin: 4px 0;"><strong>Status:</strong> Confirmed & Age Verified</p>
-          </div>
-          <p>Your official GST Tax Invoice is attached to this email. You can also download it anytime from your order history.</p>
-          <p style="color: #6b7280; font-size: 12px; margin-top: 30px;">DrinkIt Beverages Private Limited. Please enjoy responsibly.</p>
-        </div>
-      `,
-      attachments: [
-        {
-          filename: `DrinkIt-Invoice-${order.id.slice(-6).toUpperCase()}.pdf`,
-          path: pdfPath
-        }
-      ]
-    };
-
-    await transporter.sendMail(mailOptions);
-    console.log(`📧 [Email Notification] Invoice email successfully sent to ${order.user.email} for order #${order.id.slice(-6).toUpperCase()}`);
-  } catch (err: any) {
-    console.warn(`⚠️ [Email Notification] Email dispatch failed:`, err?.message || err);
-  }
+  await sendOrderStatusEmail(orderId, 'CONFIRMED', pdfPath);
 };
 
 /**

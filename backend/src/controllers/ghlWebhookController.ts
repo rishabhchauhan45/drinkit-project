@@ -3,6 +3,7 @@ import { Request, Response } from 'express';
 import { prisma } from '../config/database';
 import { getGhlConfig } from '../config/ghl';
 import { emitOrderUpdate } from './socket';
+import { sendOrderStatusEmail } from '../services/emailNotificationService';
 
 function safeTimingEqual(a: string, b: string): boolean {
   const bufA = Buffer.from(a);
@@ -97,7 +98,7 @@ export const ghlWebhookController = {
           ${eventType},
           ${JSON.stringify(body)}::jsonb
         )
-        ON CONFLICT (idempotency_key) DO NOTHING
+        ON CONFLICT (provider, idempotency_key) DO NOTHING
         RETURNING id
       `;
 
@@ -163,6 +164,8 @@ export const ghlWebhookController = {
       } catch {
         // Socket server may not be initialized in unit/integration test runs
       }
+
+      sendOrderStatusEmail(orderId, mappedStatus).catch(console.error);
 
       return res.status(200).json({
         success: true,

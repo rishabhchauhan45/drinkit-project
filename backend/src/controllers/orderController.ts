@@ -14,6 +14,7 @@ import { produceOrderEvent } from '../services/orderEvents';
 import { generatePdfInvoice } from '../services/notificationConsumer';
 import { buildRlsContextFromUser, withRlsTransaction } from '../db/rlsContext';
 import { ghlDispatchService } from '../services/ghlDispatchService';
+import { sendOrderStatusEmail } from '../services/emailNotificationService';
 
 function getOrderRlsContext(req: any) {
   return req.rlsContext || buildRlsContextFromUser(req.user)!;
@@ -379,11 +380,12 @@ export const orderController = {
         etaMinutes
       });
 
-      // If COD, trigger auto-dispatch, Kafka order event, and GHL WhatsApp dispatch
+      // If COD, trigger auto-dispatch, Kafka order event, GHL WhatsApp, and email notification
       if (isCod) {
         dispatchService.autoDispatchNearestPartner(order.id).catch(console.error);
         produceOrderEvent('ORDER_CONFIRMED', order.id).catch(console.error);
         ghlDispatchService.handleOrderDispatchEvent(order.id, 'CONFIRMED').catch(console.error);
+        sendOrderStatusEmail(order.id, 'CONFIRMED').catch(console.error);
       }
 
       res.status(201).json({ 
@@ -491,17 +493,20 @@ export const orderController = {
         });
       }
 
-      // Lifecycle notifications, GHL WhatsApp dispatch, & dispatch triggers
+      // Lifecycle notifications, GHL WhatsApp dispatch, email alerts, & dispatch triggers
       if (status === 'CONFIRMED') {
         dispatchService.autoDispatchNearestPartner(order.id).catch(console.error);
         produceOrderEvent('ORDER_CONFIRMED', order.id).catch(console.error);
         ghlDispatchService.handleOrderDispatchEvent(order.id, 'CONFIRMED').catch(console.error);
+        sendOrderStatusEmail(order.id, 'CONFIRMED').catch(console.error);
       } else if (status === 'OUT_FOR_DELIVERY') {
         produceOrderEvent('OUT_FOR_DELIVERY', order.id).catch(console.error);
         ghlDispatchService.handleOrderDispatchEvent(order.id, 'OUT_FOR_DELIVERY').catch(console.error);
+        sendOrderStatusEmail(order.id, 'OUT_FOR_DELIVERY').catch(console.error);
       } else if (status === 'DELIVERED') {
         produceOrderEvent('DELIVERED', order.id).catch(console.error);
         ghlDispatchService.handleOrderDispatchEvent(order.id, 'DELIVERED').catch(console.error);
+        sendOrderStatusEmail(order.id, 'DELIVERED').catch(console.error);
       }
 
       res.json({ success: true, data: order });

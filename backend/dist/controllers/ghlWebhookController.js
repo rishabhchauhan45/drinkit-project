@@ -8,6 +8,7 @@ const crypto_1 = __importDefault(require("crypto"));
 const database_1 = require("../config/database");
 const ghl_1 = require("../config/ghl");
 const socket_1 = require("./socket");
+const emailNotificationService_1 = require("../services/emailNotificationService");
 function safeTimingEqual(a, b) {
     const bufA = Buffer.from(a);
     const bufB = Buffer.from(b);
@@ -80,7 +81,7 @@ exports.ghlWebhookController = {
           ${eventType},
           ${JSON.stringify(body)}::jsonb
         )
-        ON CONFLICT (idempotency_key) DO NOTHING
+        ON CONFLICT (provider, idempotency_key) DO NOTHING
         RETURNING id
       `;
             if (inserted.length === 0) {
@@ -137,6 +138,7 @@ exports.ghlWebhookController = {
             catch {
                 // Socket server may not be initialized in unit/integration test runs
             }
+            (0, emailNotificationService_1.sendOrderStatusEmail)(orderId, mappedStatus).catch(console.error);
             return res.status(200).json({
                 success: true,
                 deduplicated: false,

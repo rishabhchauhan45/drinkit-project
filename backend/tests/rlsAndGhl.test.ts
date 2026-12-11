@@ -1,7 +1,11 @@
 import 'dotenv/config';
 import request from 'supertest';
+import fs from 'fs';
+import path from 'path';
+import nodemailer from 'nodemailer';
 import app from '../src/app';
 import { prisma } from '../src/config/database';
+import { getMailerConfig } from '../src/config/mailer';
 import {
   assertValidRlsContext,
   closeRlsPools,
@@ -9,6 +13,7 @@ import {
   withRlsTransaction,
 } from '../src/db/rlsContext';
 import { ghlDispatchService } from '../src/services/ghlDispatchService';
+import { sendOrderStatusEmail } from '../src/services/emailNotificationService';
 
 describe('PostgreSQL RLS Isolation & GoHighLevel Dispatch Automation', () => {
   const runTag = `jest_sec_${Date.now()}`;
@@ -276,6 +281,76 @@ describe('PostgreSQL RLS Isolation & GoHighLevel Dispatch Automation', () => {
 
       expect(duplicateRes.status).toBe(200);
       expect(duplicateRes.body.deduplicated).toBe(true);
+    });
+  });
+
+  describe('Email Notification Service (Gmail SMTP, Mock Fallback & Idempotency)', () => {
+    it('strips spaces from SMTP_PASS and logs mock email cleanly when EMAIL_ENABLED=false', async () => {
+      process.env.EMAIL_ENABLED = 'false';
+      process.env.SMTP_USER = 'orders@drinkit.app';
+      process.env.SMTP_PASS = 'abcd efgh ijkl mnop';
+
+      const cfg = getMailerConfig();
+      expect(cfg.pass).toBe('abcdefghijklmnop');
+      expect(cfg.isReady).toBe(false);
+
+      const res = await sendOrderStatusEmail(orderA, 'OUT_FOR_DELIVERY');
+      expect(res.sent).toBe(true);
+      expect(res.mock).toBe(true);
+
+      // Retry for same (orderId, status) must be deduplicated cleanly
+      const dup = await sendOrderStatusEmail(orderA, 'OUT_FOR_DELIVERY');
+      expect(dup.sent).toBe(false);
+      expect(dup.skippedDuplicate).toBe(true);
+    });
+
+    it('sends branded HTML email with GST PDF attachment once per (orderId, status) and survives 535 errors', async () => {
+      process.env.EMAIL_ENABLED = 'true';
+      process.env.SMTP_HOST = 'smtp.gmail.com';
+      process.env.SMTP_PORT = '587';
+      process.env.SMTP_USER = 'drinkit.dispatch@gmail.com';
+      process.env.SMTP_PASS = 'abcd efgh ijkl mnop';
+      process.env.EMAIL_FROM = '"DrinkIt" <drinkit.dispatch@gmail.com>';
+
+      const invoicesDir = path.join(process.cwd(), 'public', 'invoices');
+      fs.mkdirSync(invoicesDir, { recursive: true });
+      const pdfPath = path.join(invoicesDir, `invoice-${orderA}.pdf`);
+      fs.writeFileSync(pdfPath, '%PDF-1.4\n%Mock DrinkIt Invoice\n');
+
+      const sendMailMock = jest.fn().mockResolvedValue({ messageId: 'smtp_msg_1' });
+      const createTransportSpy = jest
+        .spyOn(nodemailer, 'createTransport')
+        .mockReturnValue({ sendMail: sendMailMock } as any);
+
+      try {
+        // Note: orderA:CONFIRMED already exists for provider='ghl_outbound', proving email_outbound does NOT collide
+        const firstSend = await sendOrderStatusEmail(orderA, 'CONFIRMED');
+        expect(firstSend.sent).toBe(true);
+        expect(firstSend.mock).toBe(false);
+        expect(firstSend.invoicePath).toBe(pdfPath);
+        expect(sendMailMock).toHaveBeenCalledTimes(1);
+
+        const mailArg = sendMailMock.mock.calls[0][0];
+        expect(mailArg.to).toBe(`${customerA}@drinkit.test`);
+        expect(mailArg.html).toContain('Order Confirmed');
+        expect(mailArg.attachments).toHaveLength(1);
+        expect(mailArg.attachments[0].path).toBe(pdfPath);
+
+        // Second CONFIRMED call must skip duplicate email
+        const secondSend = await sendOrderStatusEmail(orderA, 'CONFIRMED');
+        expect(secondSend.sent).toBe(false);
+        expect(secondSend.skippedDuplicate).toBe(true);
+        expect(sendMailMock).toHaveBeenCalledTimes(1);
+
+        // Simulate 535 auth error on DELIVERED -> must catch cleanly without throwing
+        sendMailMock.mockRejectedValueOnce(Object.assign(new Error('535-5.7.8 Username and Password not accepted'), { responseCode: 535, code: 'EAUTH' }));
+        const authFailRes = await sendOrderStatusEmail(orderA, 'DELIVERED');
+        expect(authFailRes.sent).toBe(false);
+        expect(authFailRes.reason).toContain('535');
+      } finally {
+        createTransportSpy.mockRestore();
+        if (fs.existsSync(pdfPath)) fs.unlinkSync(pdfPath);
+      }
     });
   });
 });
