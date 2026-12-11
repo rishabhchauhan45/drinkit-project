@@ -17,7 +17,18 @@ exports.deliveryController = {
             const orders = await (0, rlsContext_1.withRlsTransaction)(database_1.prisma, getDeliveryRlsContext(req), (tx) => tx.order.findMany({
                 where: { deliveryPartnerId: req.user.id },
                 include: {
-                    user: { select: { name: true, phone: true } },
+                    user: {
+                        select: {
+                            name: true,
+                            phone: true,
+                            addresses: {
+                                take: 1,
+                                orderBy: { isDefault: 'desc' },
+                                select: { address: true, landmark: true, lat: true, lng: true }
+                            }
+                        }
+                    },
+                    delivery: true,
                 },
                 orderBy: { updatedAt: 'desc' }
             }));

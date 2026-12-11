@@ -20,8 +20,8 @@ const footerLinks = {
     { name: 'About Us', href: '#' },
     { name: 'Careers', href: '#' },
     { name: 'Blog', href: '#' },
-    { name: 'Partner With Us', href: '#' },
-    { name: 'Become a Delivery Partner', href: '#' },
+    { name: 'Partner With Us', href: '/rider/login' },
+    { name: 'Rider Portal', href: '/rider/login' },
     { name: 'Contact Support', href: '#' },
   ],
   legal: [

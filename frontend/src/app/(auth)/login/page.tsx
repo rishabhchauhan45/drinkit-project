@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useDispatch } from 'react-redux';
 import { motion } from 'framer-motion';
-import { Mail, Lock, AlertCircle, Sparkles, User, ShieldCheck, Bike, Zap } from 'lucide-react';
+import { Mail, Lock, AlertCircle, Sparkles, User, ShieldCheck, Bike, Zap, ArrowRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/hooks/useAuth';
@@ -33,15 +33,6 @@ const DEMO_ACCOUNTS = {
     isVerified: true,
     aadhaarLast4: '4421',
     kycMethod: 'AADHAAR_OTP',
-  },
-  partner: {
-    id: 'demo-partner-001',
-    name: 'Vikram Singh (Partner)',
-    email: 'partner@drinkit.com',
-    phone: '+91 98765 99999',
-    role: 'DELIVERY_PARTNER',
-    age: 25,
-    isVerified: true,
   },
 };
 
@@ -73,8 +64,12 @@ function LoginForm() {
     }
 
     try {
-      await login(formData);
-      const returnUrl = searchParams.get('returnUrl') || '/';
+      const result = await login(formData);
+      if (result?.user?.role === 'DELIVERY_PARTNER') {
+        router.push('/rider');
+        return;
+      }
+      const returnUrl = searchParams.get('returnUrl') || (result?.user?.role === 'ADMIN' ? '/admin' : '/');
       router.push(returnUrl);
     } catch (err: any) {
       setError(
@@ -86,7 +81,7 @@ function LoginForm() {
   };
 
   const handleDemoLogin = async (
-    roleKey: 'user' | 'admin' | 'partner',
+    roleKey: 'user' | 'admin',
     targetPath: string
   ) => {
     const account = DEMO_ACCOUNTS[roleKey];
@@ -139,7 +134,7 @@ function LoginForm() {
           </span>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-2.5">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           <motion.button
             type="button"
             whileHover={{ y: -2 }}
@@ -178,17 +173,6 @@ function LoginForm() {
             </div>
           </motion.button>
         </div>
-
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.98 }}
-          disabled={isLoading || !!demoLoading}
-          onClick={() => handleDemoLogin('partner', '/delivery')}
-          className="w-full flex items-center justify-center gap-2 py-2 px-3 rounded-xl bg-slate-100 dark:bg-white/5 border border-slate-200 dark:border-white/10 hover:border-amber-500/40 text-xs font-semibold text-foreground transition disabled:opacity-50"
-        >
-          <Bike className="w-3.5 h-3.5 text-amber-500" />
-          <span>{demoLoading === 'partner' ? 'Launching Partner Portal...' : 'Demo Delivery Partner (Live GPS Fleet)'}</span>
-        </motion.button>
       </motion.div>
 
       <form onSubmit={handleSubmit} className="space-y-5">
@@ -247,11 +231,23 @@ function LoginForm() {
         </Button>
       </form>
 
-      <div className="mt-8 text-center text-sm">
-        <span className="text-muted-foreground">Don&apos;t have an account? </span>
-        <Link href="/register" className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
-          Create one now
-        </Link>
+      <div className="mt-8 space-y-3 text-center text-sm">
+        <div>
+          <span className="text-muted-foreground">Don&apos;t have an account? </span>
+          <Link href="/register" className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
+            Create one now
+          </Link>
+        </div>
+        <div className="pt-3 border-t border-slate-200 dark:border-white/10">
+          <Link
+            href="/rider/login"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-muted-foreground hover:text-emerald-500 transition-colors"
+          >
+            <Bike className="h-3.5 w-3.5 text-emerald-500" />
+            <span>Delivery Partner? Open Rider Login</span>
+            <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
+        </div>
       </div>
     </>
   );

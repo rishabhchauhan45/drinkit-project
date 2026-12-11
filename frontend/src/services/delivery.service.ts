@@ -19,5 +19,10 @@ export const deliveryService = {
   async toggleOnlineStatus(isOnline: boolean): Promise<any> {
     const response = await api.post('/delivery/status', { isOnline });
     return response.data.data;
-  }
+  },
+
+  async simulateLiveGps(orderId: string): Promise<any> {
+    const response = await api.post('/track/simulate', { orderId });
+    return response.data;
+  },
 };

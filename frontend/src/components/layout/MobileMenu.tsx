@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ChevronRight, Home, ShoppingBag, Heart, Phone, Sun, Moon } from 'lucide-react';
+import { X, ChevronRight, Home, ShoppingBag, Heart, Phone, Sun, Moon, Bike } from 'lucide-react';
 import { useSelector, useDispatch } from 'react-redux';
 import type { RootState } from '@/store/store';
 import { setMobileMenuOpen } from '@/store/slices/uiSlice';
@@ -151,6 +151,14 @@ export default function MobileMenu() {
                 >
                   <Heart className="h-4 w-4 text-amber-500" />
                   Wishlist
+                </Link>
+                <Link
+                  href={user?.role === 'DELIVERY_PARTNER' ? '/rider' : '/rider/login'}
+                  onClick={handleClose}
+                  className="flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/10 transition-colors"
+                >
+                  <Bike className="h-4 w-4 text-emerald-500" />
+                  Rider Portal
                 </Link>
               </div>
             </div>

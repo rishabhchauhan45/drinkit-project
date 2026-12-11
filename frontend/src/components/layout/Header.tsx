@@ -23,6 +23,7 @@ import {
   Check,
   Navigation,
   Radio,
+  Bike,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Avatar } from '@/components/ui/avatar';
@@ -367,7 +368,7 @@ export default function Header() {
                           <LayoutDashboard className="h-4 w-4 text-emerald-500" />
                           Admin Dashboard
                         </Link>
-                      ) : (
+                      ) : user?.role !== 'DELIVERY_PARTNER' ? (
                         <Link
                           href="/profile"
                           className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-foreground hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
@@ -376,7 +377,15 @@ export default function Header() {
                           <LayoutDashboard className="h-4 w-4 text-emerald-500" />
                           Dashboard
                         </Link>
-                      )}
+                      ) : null}
+                      <Link
+                        href={user?.role === 'DELIVERY_PARTNER' ? '/rider' : '/rider/login'}
+                        className="flex items-center gap-3 rounded-xl px-3 py-2 text-sm text-foreground hover:bg-slate-100 dark:hover:bg-white/10 transition-colors"
+                        onClick={() => setShowUserMenu(false)}
+                      >
+                        <Bike className="h-4 w-4 text-cyan-500" />
+                        Rider Portal
+                      </Link>
                       <div className="border-t border-slate-200 dark:border-white/10 mt-1 pt-1">
                         <button
                           className="flex w-full items-center gap-3 rounded-xl px-3 py-2 text-sm text-destructive hover:bg-destructive/10 transition-colors"
@@ -432,6 +441,13 @@ export default function Header() {
                 ))}
               </div>
               <div className="flex items-center gap-2">
+                <Link
+                  href={mounted && user?.role === 'DELIVERY_PARTNER' ? '/rider' : '/rider/login'}
+                  className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/25 text-[11px] font-bold text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/20 transition-colors"
+                >
+                  <Bike className="h-3 w-3" />
+                  Rider Portal
+                </Link>
                 <button
                   onClick={() => dispatch(openTrackingForOrder('DEMO-894210'))}
                   className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/25 text-[11px] font-bold text-cyan-600 dark:text-cyan-400 hover:bg-cyan-500/20 transition-colors"
